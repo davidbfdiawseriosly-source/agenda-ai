@@ -1,4 +1,4 @@
-* {
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -380,7 +380,6 @@ body {
   white-space: pre-wrap;
 }
 
-/* Markdown Formatted Elements within AI Responses */
 .message-row.assistant .message-text p {
   margin-bottom: 10px;
 }
@@ -394,7 +393,6 @@ body {
   color: #ffffff;
 }
 
-/* Code Block Wrapper & Header */
 .code-block-wrapper {
   background-color: #0d0d10;
   border: 1px solid #2e2e36;
@@ -448,7 +446,6 @@ body {
   color: #e4e4ec;
 }
 
-/* Inline code (like `print()`) */
 .message-row.assistant .message-text :not(pre) > code {
   background-color: #25252c;
   border: 1px solid #34343e;
@@ -553,4 +550,74 @@ body {
   background-color: #26262c;
   color: #666670;
   cursor: not-allowed;
+}
+
+/* Settings Modal Specific Styles */
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #121214;
+  border: 1px solid #303036;
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+.settings-select {
+  background: #121214;
+  border: 1px solid #303036;
+  border-radius: 11px;
+  padding: 11px 14px;
+  color: #ffffff;
+  font-size: 0.95rem;
+  outline: none;
+  cursor: pointer;
+  width: 100%;
+}
+
+.settings-select:focus {
+  border-color: #2185ff;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: #2e2e36;
+  border-radius: 24px;
+  transition: 0.25s;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  transition: 0.25s;
+}
+
+input:checked + .slider {
+  background-color: #2185ff;
+}
+
+input:checked + .slider:before {
+  transform: translateX(20px);
 }
