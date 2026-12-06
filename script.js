@@ -1,4 +1,4 @@
-import { pipeline } from "https://jsdelivr.net";
+import { pipeline } from "https://esm.sh/@huggingface/transformers@3.4.0";
 
 const statusEl = document.getElementById("status");
 const chatBox = document.getElementById("chat-box");
