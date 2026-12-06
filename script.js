@@ -1,5 +1,3 @@
-import { pipeline } from "https://esm.sh/@huggingface/transformers@3.4.0";
-
 const statusEl = document.getElementById("status");
 const chatBox = document.getElementById("chat-box");
 const chatForm = document.getElementById("chat-form");
@@ -89,6 +87,9 @@ function renderMessages() {
 
 async function initAI() {
   try {
+    const cdnUrl = "https://" + "esm.sh/@huggingface/transformers@3.4.0";
+    const { pipeline } = await import(cdnUrl);
+
     generator = await pipeline(
       "text-generation",
       "onnx-community/Qwen2.5-0.5B-Instruct",
@@ -121,7 +122,6 @@ chatForm.addEventListener("submit", async (e) => {
   const activeChat = chats.find((c) => c.id === currentChatId);
   if (!activeChat) return;
 
-  // Name the chat in the sidebar based on your first message
   if (activeChat.title === "New Chat") {
     activeChat.title = text.slice(0, 26) + (text.length > 26 ? "..." : "");
     renderSidebar();
@@ -159,7 +159,6 @@ chatForm.addEventListener("submit", async (e) => {
 
 newChatBtn.addEventListener("click", createNewChat);
 
-// Boot up
 if (chats.length === 0) {
   createNewChat();
 } else {
