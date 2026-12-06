@@ -162,13 +162,16 @@ async function loadUserChats() {
 
 async function saveChat(chat) {
   if (currentUser) {
-    await supabase.from("chats").upsert({
+    const { error } = await supabase.from("chats").upsert({
       id: chat.id,
       user_id: currentUser.id,
       title: chat.title,
       messages: chat.messages,
       updated_at: Date.now()
     });
+    if (error) {
+      console.error("Supabase Save Error:", error.message);
+    }
   } else {
     localStorage.setItem("agenda_chats_guest", JSON.stringify(chats));
   }
