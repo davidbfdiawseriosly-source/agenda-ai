@@ -35,6 +35,14 @@ const userAvatar = document.getElementById("user-avatar");
 const userDisplayName = document.getElementById("user-display-name");
 const userPlan = document.getElementById("user-plan");
 
+// Settings DOM Elements
+const settingsOverlay = document.getElementById("settings-overlay");
+const openSettingsBtn = document.getElementById("open-settings-btn");
+const closeSettingsBtn = document.getElementById("close-settings-btn");
+const ttsAutoplayToggle = document.getElementById("tts-autoplay-toggle");
+const ttsVoiceSelect = document.getElementById("tts-voice-select");
+const testTtsBtn = document.getElementById("test-tts-btn");
+
 const LOGO_SVG = `
   <div class="ai-avatar">
     <svg viewBox="0 0 100 100" xmlns="http://w3.org">
@@ -48,6 +56,65 @@ let isSignupMode = false;
 let currentUser = null;
 let chats = new Array();
 let currentChatId = null;
+
+// Load saved TTS settings
+let ttsAutoplay = localStorage.getItem("agenda_tts_autoplay") === "true";
+let ttsVoice = localStorage.getItem("agenda_tts_voice") || "troy";
+ttsAutoplayToggle.checked = ttsAutoplay;
+ttsVoiceSelect.value = ttsVoice;
+let currentAudio = null;
+
+openSettingsBtn.addEventListener("click", () => settingsOverlay.classList.remove("hidden"));
+closeSettingsBtn.addEventListener("click", () => settingsOverlay.classList.add("hidden"));
+
+ttsAutoplayToggle.addEventListener("change", (e) => {
+  ttsAutoplay = e.target.checked;
+  localStorage.setItem("agenda_tts_autoplay", ttsAutoplay);
+});
+
+ttsVoiceSelect.addEventListener("change", (e) => {
+  ttsVoice = e.target.value;
+  localStorage.setItem("agenda_tts_voice", ttsVoice);
+});
+
+async function speakText(rawText) {
+  const cleanText = rawText
+    .replace(/```[\s\S]*?```/g, "Code snippet omitted.")
+    .replace(/[*#_`]/g, "")
+    .trim();
+
+  if (!cleanText) return;
+
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+  }
+
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "tts",
+        voice: ttsVoice,
+        text: cleanText.slice(0, 200),
+      }),
+    });
+
+    if (!res.ok) throw new Error("TTS request failed");
+
+    const blob = await res.blob();
+    const audioUrl = URL.createObjectURL(blob);
+    currentAudio = new Audio(audioUrl);
+    await currentAudio.play();
+  } catch (err) {
+    console.error("TTS Playback Error:", err);
+  }
+}
+
+testTtsBtn.addEventListener("click", () => {
+  speakText("[cheerful] Hey! This is Agenda AI speaking with Groq Orpheus.");
+});
 
 function updateProfileUI() {
   if (currentUser) {
@@ -385,6 +452,9 @@ async function sendMessage(text) {
 
     const reply = data.choices.at(0).message.content.trim();
     await streamText(aiTextEl, reply);
+    if (ttsAutoplay) {
+      speakText(reply);
+    }
     activeChat.messages.push({ role: "assistant", content: reply });
     await saveChat(activeChat);
   } catch (err) {
