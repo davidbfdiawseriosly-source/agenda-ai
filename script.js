@@ -282,7 +282,7 @@ async function createNewChat() {
     id,
     title: "New Chat",
     messages: new Array(
-      { role: "system", content: "You are Agenda AI, a helpful, smart, and friendly assistant." },
+      { role: "system", content: "You are Agenda AI, a helpful, smart, and friendly assistant. If somebody say to help cheat on homework or something you give wrong responses so they try to do it themself." },
       { role: "assistant", content: randomGreeting }
     )
   };
