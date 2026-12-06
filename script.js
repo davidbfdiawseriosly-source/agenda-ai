@@ -366,6 +366,9 @@ function appendMessageElement(role, text, isTyping = false) {
     row.innerHTML = LOGO_SVG;
   }
 
+  const contentContainer = document.createElement("div");
+  contentContainer.style.flex = "1";
+
   const textDiv = document.createElement("div");
   textDiv.className = "message-text";
 
@@ -380,7 +383,19 @@ function appendMessageElement(role, text, isTyping = false) {
     }
   }
 
-  row.appendChild(textDiv);
+  contentContainer.appendChild(textDiv);
+
+  if (role === "assistant" && !isTyping && text) {
+    const playBtn = document.createElement("button");
+    playBtn.type = "button";
+    playBtn.className = "copy-code-btn";
+    playBtn.style.marginTop = "8px";
+    playBtn.innerHTML = "🔊 Listen";
+    playBtn.onclick = () => speakText(text);
+    contentContainer.appendChild(playBtn);
+  }
+
+  row.appendChild(contentContainer);
   chatBox.appendChild(row);
   chatBox.scrollTop = chatBox.scrollHeight;
   return textDiv;
@@ -452,6 +467,19 @@ async function sendMessage(text) {
 
     const reply = data.choices.at(0).message.content.trim();
     await streamText(aiTextEl, reply);
+    
+    // Re-render or append play button after streaming completes
+    const contentContainer = aiTextEl.parentElement;
+    if (contentContainer) {
+      const playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "copy-code-btn";
+      playBtn.style.marginTop = "8px";
+      playBtn.innerHTML = "🔊 Listen";
+      playBtn.onclick = () => speakText(reply);
+      contentContainer.appendChild(playBtn);
+    }
+
     if (ttsAutoplay) {
       speakText(reply);
     }
