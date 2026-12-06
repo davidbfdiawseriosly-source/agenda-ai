@@ -8,7 +8,6 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Auth Modal (Sign In / Sign Up) -->
   <div id="auth-overlay" class="auth-overlay hidden">
     <div class="auth-card">
       <div class="auth-logo">
@@ -18,7 +17,7 @@
         </svg>
       </div>
       <h2 id="auth-title">Welcome to Agenda AI</h2>
-      <p id="auth-subtitle" class="auth-subtitle">Sign in to access your saved chats</p>
+      <p id="auth-subtitle" class="auth-subtitle">Sign in to sync your chats across devices</p>
 
       <div class="auth-tabs">
         <button type="button" id="tab-signin" class="auth-tab active">Sign In</button>
@@ -28,17 +27,17 @@
       <form id="auth-form" class="auth-form">
         <div id="name-field" class="input-group hidden">
           <label for="auth-name">Display Name</label>
-          <input type="text" id="auth-name" placeholder="e.g. Alex" autocomplete="off" />
+          <input type="text" id="auth-name" placeholder="e.g. StupidStudios" autocomplete="off" />
         </div>
 
         <div class="input-group">
-          <label for="auth-username">Username</label>
-          <input type="text" id="auth-username" placeholder="Enter username" required autocomplete="username" />
+          <label for="auth-email">Email</label>
+          <input type="email" id="auth-email" placeholder="you@example.com" required autocomplete="email" />
         </div>
 
         <div class="input-group">
-          <label for="auth-password">Password</label>
-          <input type="password" id="auth-password" placeholder="••••••••" required autocomplete="current-password" />
+          <label for="auth-password">Password (min 6 chars)</label>
+          <input type="password" id="auth-password" placeholder="••••••••" minlength="6" required autocomplete="current-password" />
         </div>
 
         <p id="auth-error" class="auth-error"></p>
@@ -50,7 +49,6 @@
     </div>
   </div>
 
-  <!-- Top Black Titlebar -->
   <header class="titlebar">
     <div class="brand">
       <button id="toggle-sidebar-btn" class="icon-btn" title="Toggle Sidebar">
@@ -78,9 +76,7 @@
     </div>
   </header>
 
-  <!-- Main Workspace -->
   <div class="workspace">
-    <!-- Left Chat History Sidebar -->
     <aside id="sidebar" class="sidebar">
       <button id="new-chat-btn" class="new-chat-btn">
         <span>+</span> New Chat
@@ -88,16 +84,15 @@
       <div class="history-label">Chat History</div>
       <ul id="history-list" class="history-list"></ul>
 
-      <!-- User Profile Footer in Sidebar -->
       <div class="sidebar-footer">
         <div class="user-badge">
           <div id="user-avatar" class="user-avatar">G</div>
           <div class="user-meta">
             <div id="user-display-name" class="user-name">Guest</div>
-            <div id="user-plan" class="user-plan">Free Plan</div>
+            <div id="user-plan" class="user-plan">Guest Session</div>
           </div>
         </div>
-        <button id="logout-btn" class="logout-btn" title="Switch Account / Sign Out">
+        <button id="logout-btn" class="logout-btn" title="Sign Out">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
             <polyline points="16 17 21 12 16 7"></polyline>
@@ -107,11 +102,9 @@
       </div>
     </aside>
 
-    <!-- Main Chat Area -->
     <main class="chat-area">
       <div id="chat-box" class="chat-box"></div>
 
-      <!-- Quick Starter Prompts (shown on empty chats) -->
       <div id="suggestions" class="suggestions">
         <button class="suggestion-chip">Write a short story about space</button>
         <button class="suggestion-chip">Help me plan my homework</button>
@@ -119,7 +112,6 @@
         <button class="suggestion-chip">Explain how AI works simply</button>
       </div>
 
-      <!-- Floating Dark Rounded Input Bar -->
       <div class="input-wrapper">
         <form id="chat-form" class="prompt-pill">
           <input
