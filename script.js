@@ -189,4 +189,340 @@ function switchAuthTab(signup) {
     authSubmit.textContent = "Create Account";
   } else {
     tabSignin.classList.add("active");
-    tabSignup.
+    tabSignup.classList.remove("active");
+    nameField.classList.add("hidden");
+    authTitle.textContent = "Welcome back";
+    authSubtitle.textContent = "Sign in to access your cloud chats";
+    authSubmit.textContent = "Sign In";
+  }
+}
+
+tabSignin.addEventListener("click", () => switchAuthTab(false));
+tabSignup.addEventListener("click", () => switchAuthTab(true));
+
+openAuthBtn.addEventListener("click", () => {
+  switchAuthTab(false);
+  authOverlay.classList.remove("hidden");
+});
+
+logoutBtn.addEventListener("click", async () => {
+  await supabase.auth.signOut();
+  currentUser = null;
+  updateProfileUI();
+  await loadUserChats();
+  switchAuthTab(false);
+  authOverlay.classList.remove("hidden");
+});
+
+guestBtn.addEventListener("click", () => {
+  authOverlay.classList.add("hidden");
+  userInput.focus();
+});
+
+authForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+  const displayName = authName.value.trim() || email.split("@").at(0);
+
+  authError.textContent = "";
+  authSubmit.disabled = true;
+  authSubmit.textContent = isSignupMode ? "Creating account..." : "Signing in...";
+
+  try {
+    if (isSignupMode) {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { display_name: displayName } }
+      });
+      if (error) throw error;
+      currentUser = data.user;
+    } else {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+      if (error) throw error;
+      currentUser = data.user;
+    }
+
+    authForm.reset();
+    authOverlay.classList.add("hidden");
+    updateProfileUI();
+    await loadUserChats();
+    userInput.focus();
+  } catch (err) {
+    authError.textContent = err.message;
+  }
+
+  authSubmit.disabled = false;
+  authSubmit.textContent = isSignupMode ? "Create Account" : "Sign In";
+});
+
+toggleSidebarBtn.addEventListener("click", () => {
+  sidebar.classList.toggle("collapsed");
+});
+
+async function createNewChat() {
+  const id = Date.now().toString();
+  const name = currentUser?.user_metadata?.display_name;
+  
+  const greetings = [
+    `What's on the agenda today, ${name || 'there'}?`,
+    `Hello again, ${name || 'there'}!`,
+    `Welcome back, ${name || 'there'}!`,
+    `Hi! How are you doing today?`,
+    `Cloudflare took so long to set up for Agenda T_T`,
+    `My dev says hi.`
+  ];
+  const randomGreeting = greetings[Math.floor(Math.random() * greetings.length)];
+
+  const newChat = {
+    id,
+    title: "New Chat",
+    messages: new Array(
+      { role: "system", content: "You are Agenda AI, a helpful, smart, and friendly assistant." },
+      { role: "assistant", content: randomGreeting }
+    )
+  };
+  chats.unshift(newChat);
+  currentChatId = id;
+  renderSidebar();
+  renderMessages();
+  await saveChat(newChat);
+}
+
+async function deleteChat(id, event) {
+  event.stopPropagation();
+  chats = chats.filter((c) => c.id !== id);
+  if (currentUser) {
+    await supabase.from("chats").delete().eq("id", id);
+  } else {
+    localStorage.setItem("agenda_chats_guest", JSON.stringify(chats));
+  }
+
+  if (chats.length === 0) {
+    await createNewChat();
+  } else {
+    if (currentChatId === id) {
+      currentChatId = chats.at(0).id;
+    }
+    renderSidebar();
+    renderMessages();
+  }
+}
+
+function renderSidebar() {
+  historyList.innerHTML = "";
+  chats.forEach((chat) => {
+    const li = document.createElement("li");
+    li.className = `history-item ${chat.id === currentChatId ? "active" : ""}`;
+
+    const span = document.createElement("span");
+    span.className = "history-title";
+    span.textContent = chat.title;
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "delete-chat-btn";
+    delBtn.textContent = "×";
+    delBtn.title = "Delete chat";
+    delBtn.onclick = (e) => deleteChat(chat.id, e);
+
+    li.appendChild(span);
+    li.appendChild(delBtn);
+    li.onclick = () => {
+      currentChatId = chat.id;
+      renderSidebar();
+      renderMessages();
+    };
+    historyList.appendChild(li);
+  });
+}
+
+function enhanceCodeBlocks(container) {
+  container.querySelectorAll("pre").forEach((pre) => {
+    if (pre.parentElement.classList.contains("code-block-wrapper")) return;
+
+    const code = pre.querySelector("code");
+    const langClass = Array.from(code?.classList || []).find((c) => c.startsWith("language-"));
+    const lang = langClass ? langClass.replace("language-", "") : "code";
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "code-block-wrapper";
+
+    const header = document.createElement("div");
+    header.className = "code-block-header";
+    header.innerHTML = `<span>${lang}</span><button type="button" class="copy-code-btn">Copy</button>`;
+
+    const copyBtn = header.querySelector(".copy-code-btn");
+    copyBtn.addEventListener("click", () => {
+      navigator.clipboard.writeText(code ? code.innerText : pre.innerText);
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => (copyBtn.textContent = "Copy"), 2000);
+    });
+
+    pre.parentNode.insertBefore(wrapper, pre);
+    wrapper.appendChild(header);
+    wrapper.appendChild(pre);
+  });
+}
+
+function appendMessageElement(role, text, isTyping = false) {
+  const row = document.createElement("div");
+  row.className = `message-row ${role}`;
+
+  if (role === "assistant") {
+    row.innerHTML = LOGO_SVG;
+  }
+
+  const contentContainer = document.createElement("div");
+  contentContainer.style.flex = "1";
+
+  const textDiv = document.createElement("div");
+  textDiv.className = "message-text";
+
+  if (isTyping) {
+    textDiv.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
+  } else {
+    if (role === "assistant") {
+      textDiv.innerHTML = marked.parse(text);
+      enhanceCodeBlocks(textDiv);
+    } else {
+      textDiv.textContent = text;
+    }
+  }
+
+  contentContainer.appendChild(textDiv);
+
+  if (role === "assistant" && !isTyping && text) {
+    const playBtn = document.createElement("button");
+    playBtn.type = "button";
+    playBtn.className = "copy-code-btn";
+    playBtn.style.marginTop = "8px";
+    playBtn.innerHTML = "🔊 Listen";
+    playBtn.onclick = () => speakText(text);
+    contentContainer.appendChild(playBtn);
+  }
+
+  row.appendChild(contentContainer);
+  chatBox.appendChild(row);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return textDiv;
+}
+
+function renderMessages() {
+  chatBox.innerHTML = "";
+  const activeChat = chats.find((c) => c.id === currentChatId);
+  if (!activeChat) return;
+
+  const visibleMessages = activeChat.messages.filter((m) => m.role !== "system");
+  visibleMessages.forEach((msg) => {
+    appendMessageElement(msg.role, msg.content);
+  });
+
+  if (visibleMessages.length <= 1) {
+    suggestionsEl.classList.remove("hidden");
+  } else {
+    suggestionsEl.classList.add("hidden");
+  }
+}
+
+async function streamText(element, fullText) {
+  let currentText = "";
+  const words = fullText.split(" ");
+  for (let i = 0; i < words.length; i++) {
+    currentText += (i === 0 ? "" : " ") + words.at(i);
+    element.innerHTML = marked.parse(currentText);
+    chatBox.scrollTop = chatBox.scrollHeight;
+    await new Promise((r) => setTimeout(r, 18));
+  }
+  enhanceCodeBlocks(element);
+}
+
+async function sendMessage(text) {
+  const activeChat = chats.find((c) => c.id === currentChatId);
+  if (!activeChat) return;
+
+  suggestionsEl.classList.add("hidden");
+
+  if (activeChat.title === "New Chat") {
+    activeChat.title = text.slice(0, 26) + (text.length > 26 ? "..." : "");
+    renderSidebar();
+  }
+
+  activeChat.messages.push({ role: "user", content: text });
+  appendMessageElement("user", text);
+  await saveChat(activeChat);
+
+  userInput.value = "";
+  userInput.disabled = true;
+  sendBtn.disabled = true;
+
+  const aiTextEl = appendMessageElement("assistant", "", true);
+
+  try {
+    const response = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: activeChat.messages.slice(-12)
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok || data.error) {
+      throw new Error(data.error?.message || data.error || "Worker error");
+    }
+
+    const reply = data.choices.at(0).message.content.trim();
+    await streamText(aiTextEl, reply);
+    
+    const contentContainer = aiTextEl.parentElement;
+    if (contentContainer) {
+      const playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "copy-code-btn";
+      playBtn.style.marginTop = "8px";
+      playBtn.innerHTML = "🔊 Listen";
+      playBtn.onclick = () => speakText(reply);
+      contentContainer.appendChild(playBtn);
+    }
+
+    if (ttsAutoplay) {
+      speakText(reply);
+    }
+    activeChat.messages.push({ role: "assistant", content: reply });
+    await saveChat(activeChat);
+  } catch (err) {
+    aiTextEl.textContent = "Error: " + err.message;
+    console.error(err);
+  }
+
+  userInput.disabled = false;
+  sendBtn.disabled = false;
+  userInput.focus();
+}
+
+chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = userInput.value.trim();
+  if (text) sendMessage(text);
+});
+
+document.querySelectorAll(".suggestion-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    sendMessage(chip.textContent);
+  });
+});
+
+newChatBtn.addEventListener("click", createNewChat);
+
+// Boot up & check existing Supabase session
+const { data: { session } } = await supabase.auth.getSession();
+currentUser = session?.user || null;
+updateProfileUI();
+await loadUserChats();
+if (!currentUser) {
+  authOverlay.classList.remove("hidden");
+}
