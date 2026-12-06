@@ -15,7 +15,6 @@ const LOGO_SVG = `
   </div>
 `;
 
-let generator = null;
 let chats = JSON.parse(localStorage.getItem("agenda_chats") || "[]");
 let currentChatId = null;
 
@@ -29,7 +28,7 @@ function createNewChat() {
     id,
     title: "New Chat",
     messages: [
-      { role: "system", content: "You are Agenda AI, a helpful and friendly assistant." },
+      { role: "system", content: "You are Agenda AI, a helpful, smart, and friendly assistant." },
       { role: "assistant", content: "Hi! How are you doing today?" }
     ]
   };
@@ -85,39 +84,18 @@ function renderMessages() {
   });
 }
 
-async function initAI() {
-  try {
-    const cdnUrl = "https://" + "esm.sh/@huggingface/transformers@3.4.0";
-    const { pipeline } = await import(cdnUrl);
-
-    generator = await pipeline(
-      "text-generation",
-      "HuggingFaceTB/SmolLM2-135M-Instruct",
-      {
-        dtype: "q4",
-        progress_callback: (progress) => {
-          if (progress.status === "progress") {
-            const pct = Math.round(progress.progress);
-            statusEl.textContent = `Downloading AI... ${pct}%`;
-          }
-        }
-      }
-    );
-
-    statusEl.textContent = "Online";
-    userInput.disabled = false;
-    sendBtn.disabled = false;
-    userInput.focus();
-  } catch (err) {
-    statusEl.textContent = "Failed to load AI (check console)";
-    console.error(err);
-  }
+// Instant startup — no heavy downloads!
+function initAI() {
+  statusEl.textContent = "Online • Instant Cloud";
+  userInput.disabled = false;
+  sendBtn.disabled = false;
+  userInput.focus();
 }
 
 chatForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = userInput.value.trim();
-  if (!text || !generator) return;
+  if (!text) return;
 
   const activeChat = chats.find((c) => c.id === currentChatId);
   if (!activeChat) return;
@@ -138,17 +116,24 @@ chatForm.addEventListener("submit", async (e) => {
   const aiTextEl = appendMessageElement("assistant", "Thinking...");
 
   try {
-    const output = await generator(activeChat.messages, {
-      max_new_tokens: 128,
-      temperature: 0.7
+    const apiUrl = "https://" + "text.pollinations.ai/";
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: activeChat.messages,
+        model: "openai"
+      })
     });
 
-    const reply = output[0].generated_text.at(-1).content;
+    if (!response.ok) throw new Error("Server error");
+
+    const reply = await response.text();
     aiTextEl.textContent = reply;
     activeChat.messages.push({ role: "assistant", content: reply });
     saveChats();
   } catch (err) {
-    aiTextEl.textContent = "Oops, something went wrong generating a response.";
+    aiTextEl.textContent = "Oops, couldn't reach the AI server. Check your internet or try again!";
     console.error(err);
   }
 
