@@ -1,4 +1,4 @@
-* {
+- {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -367,7 +367,6 @@ body {
   line-height: 1.55;
   color: #f0f0f5;
   padding-top: 5px;
-  white-space: pre-wrap;
   word-break: break-word;
 }
 
@@ -378,6 +377,45 @@ body {
   border-radius: 18px;
   border-bottom-right-radius: 4px;
   max-width: 75%;
+  white-space: pre-wrap;
+}
+
+/* Markdown Formatted Elements within AI Responses */
+.message-row.assistant .message-text p {
+  margin-bottom: 10px;
+}
+
+.message-row.assistant .message-text p:last-child {
+  margin-bottom: 0;
+}
+
+.message-row.assistant .message-text strong {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.message-row.assistant .message-text pre {
+  background-color: #111115;
+  border: 1px solid #303038;
+  border-radius: 10px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.message-row.assistant .message-text code {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.92rem;
+  color: #61dafb;
+}
+
+.message-row.assistant .message-text ul,
+.message-row.assistant .message-text ol {
+  margin: 8px 0 10px 20px;
+}
+
+.message-row.assistant .message-text li {
+  margin-bottom: 4px;
 }
 
 .typing-dots { display: inline-flex; align-items: center; gap: 5px; padding: 10px 4px; }
