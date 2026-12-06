@@ -106,6 +106,7 @@ async function saveChat(chat) {
     localStorage.setItem("agenda_chats_guest", JSON.stringify(chats));
   }
 }
+
 function switchAuthTab(signup) {
   isSignupMode = signup;
   authError.textContent = "";
@@ -262,6 +263,34 @@ function renderSidebar() {
   });
 }
 
+function enhanceCodeBlocks(container) {
+  container.querySelectorAll("pre").forEach((pre) => {
+    if (pre.parentElement.classList.contains("code-block-wrapper")) return;
+
+    const code = pre.querySelector("code");
+    const langClass = Array.from(code?.classList || []).find((c) => c.startsWith("language-"));
+    const lang = langClass ? langClass.replace("language-", "") : "code";
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "code-block-wrapper";
+
+    const header = document.createElement("div");
+    header.className = "code-block-header";
+    header.innerHTML = `<span>${lang}</span><button type="button" class="copy-code-btn">Copy</button>`;
+
+    const copyBtn = header.querySelector(".copy-code-btn");
+    copyBtn.addEventListener("click", () => {
+      navigator.clipboard.writeText(code ? code.innerText : pre.innerText);
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => (copyBtn.textContent = "Copy"), 2000);
+    });
+
+    pre.parentNode.insertBefore(wrapper, pre);
+    wrapper.appendChild(header);
+    wrapper.appendChild(pre);
+  });
+}
+
 function appendMessageElement(role, text, isTyping = false) {
   const row = document.createElement("div");
   row.className = `message-row ${role}`;
@@ -278,6 +307,7 @@ function appendMessageElement(role, text, isTyping = false) {
   } else {
     if (role === "assistant") {
       textDiv.innerHTML = marked.parse(text);
+      enhanceCodeBlocks(textDiv);
     } else {
       textDiv.textContent = text;
     }
@@ -315,6 +345,7 @@ async function streamText(element, fullText) {
     chatBox.scrollTop = chatBox.scrollHeight;
     await new Promise((r) => setTimeout(r, 18));
   }
+  enhanceCodeBlocks(element);
 }
 
 async function sendMessage(text) {
