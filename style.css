@@ -14,7 +14,6 @@ body {
   overflow: hidden;
 }
 
-/* Top Black Titlebar */
 .titlebar {
   height: 64px;
   background-color: #000000;
@@ -58,14 +57,12 @@ body {
   color: #888888;
 }
 
-/* Layout Below Titlebar */
 .workspace {
   display: flex;
   flex: 1;
   overflow: hidden;
 }
 
-/* Left Sidebar (#333333) */
 .sidebar {
   width: 230px;
   background-color: #333333;
@@ -132,7 +129,6 @@ body {
   font-weight: 600;
 }
 
-/* Main Chat Area (#1c1c1c) */
 .chat-area {
   flex: 1;
   background-color: #1c1c1c;
@@ -150,7 +146,6 @@ body {
   gap: 24px;
 }
 
-/* Messages matching your mockup */
 .message-row {
   display: flex;
   align-items: flex-start;
@@ -186,7 +181,6 @@ body {
   font-size: 1.15rem;
 }
 
-/* Floating Dark Rounded Input Bar (#0d0d0d) */
 .input-wrapper {
   padding: 16px 36px 28px;
 }
