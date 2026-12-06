@@ -214,6 +214,7 @@ async function createNewChat() {
   renderMessages();
   await saveChat(newChat);
 }
+
 async function deleteChat(id, event) {
   event.stopPropagation();
   chats = chats.filter((c) => c.id !== id);
@@ -275,7 +276,11 @@ function appendMessageElement(role, text, isTyping = false) {
   if (isTyping) {
     textDiv.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
   } else {
-    textDiv.textContent = text;
+    if (role === "assistant") {
+      textDiv.innerHTML = marked.parse(text);
+    } else {
+      textDiv.textContent = text;
+    }
   }
 
   row.appendChild(textDiv);
@@ -302,10 +307,11 @@ function renderMessages() {
 }
 
 async function streamText(element, fullText) {
-  element.textContent = "";
+  let currentText = "";
   const words = fullText.split(" ");
   for (let i = 0; i < words.length; i++) {
-    element.textContent += (i === 0 ? "" : " ") + words.at(i);
+    currentText += (i === 0 ? "" : " ") + words.at(i);
+    element.innerHTML = marked.parse(currentText);
     chatBox.scrollTop = chatBox.scrollHeight;
     await new Promise((r) => setTimeout(r, 18));
   }
