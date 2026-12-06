@@ -92,7 +92,7 @@ async function initAI() {
 
     generator = await pipeline(
       "text-generation",
-      "onnx-community/Qwen2.5-0.5B-Instruct",
+      "HuggingFaceTB/SmolLM2-135M-Instruct",
       {
         dtype: "q4",
         progress_callback: (progress) => {
@@ -139,7 +139,7 @@ chatForm.addEventListener("submit", async (e) => {
 
   try {
     const output = await generator(activeChat.messages, {
-      max_new_tokens: 256,
+      max_new_tokens: 128,
       temperature: 0.7
     });
 
