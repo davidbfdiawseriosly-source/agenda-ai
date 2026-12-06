@@ -15,6 +15,8 @@ const LOGO_SVG = `
   </div>
 `;
 
+const WORKER_URL = "https://" + "divine-feather-5b8b.davidbfdiawseriosly.workers.dev/";
+
 let chats = JSON.parse(localStorage.getItem("agenda_chats") || "[]");
 let currentChatId = null;
 
@@ -28,7 +30,7 @@ function createNewChat() {
     id,
     title: "New Chat",
     messages: [
-      { role: "system", content: "You are Agenda AI, a helpful, smart, and friendly assistant. Keep replies clear and concise." },
+      { role: "system", content: "You are Agenda AI, a helpful, smart, and friendly assistant." },
       { role: "assistant", content: "Hi! How are you doing today?" }
     ]
   };
@@ -85,26 +87,10 @@ function renderMessages() {
 }
 
 function initAI() {
-  statusEl.textContent = "Online • Instant Cloud";
+  statusEl.textContent = "Online • Groq Fast";
   userInput.disabled = false;
   sendBtn.disabled = false;
   userInput.focus();
-}
-
-async function fetchWithRetry(url, retries = 3) {
-  for (let i = 0; i < retries; i++) {
-    try {
-      const res = await fetch(url);
-      if (res.ok) {
-        const text = await res.text();
-        if (text && text.trim().length > 0) return text;
-      }
-    } catch (e) {
-      // Wait briefly before retrying
-    }
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-  throw new Error("Server busy");
 }
 
 chatForm.addEventListener("submit", async (e) => {
@@ -131,22 +117,25 @@ chatForm.addEventListener("submit", async (e) => {
   const aiTextEl = appendMessageElement("assistant", "Thinking...");
 
   try {
-    // Pack the last 6 messages into a clean prompt for the GET endpoint
-    const recentHistory = activeChat.messages
-      .slice(-6)
-      .map((m) => `${m.role === "user" ? "User" : m.role === "assistant" ? "Agenda AI" : "System"}: ${m.content}`)
-      .join("\n");
+    const response = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: activeChat.messages.slice(-12)
+      })
+    });
 
-    const prompt = encodeURIComponent(recentHistory + "\nAgenda AI:");
-    const seed = Math.floor(Math.random() * 100000);
-    const apiUrl = "https://" + `text.pollinations.ai/${prompt}?seed=${seed}`;
+    const data = await response.json();
+    if (!response.ok || data.error) {
+      throw new Error(data.error?.message || data.error || "Worker error");
+    }
 
-    const reply = await fetchWithRetry(apiUrl);
-    aiTextEl.textContent = reply.trim();
-    activeChat.messages.push({ role: "assistant", content: reply.trim() });
+    const reply = data.choices[0].message.content.trim();
+    aiTextEl.textContent = reply;
+    activeChat.messages.push({ role: "assistant", content: reply });
     saveChats();
   } catch (err) {
-    aiTextEl.textContent = "Server is cooling down—wait 5 seconds and try again!";
+    aiTextEl.textContent = "Error: " + err.message;
     console.error(err);
   }
 
