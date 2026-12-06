@@ -28,7 +28,7 @@ function createNewChat() {
     id,
     title: "New Chat",
     messages: [
-      { role: "system", content: "You are Agenda AI, a helpful, smart, and friendly assistant." },
+      { role: "system", content: "You are Agenda AI, a helpful, smart, and friendly assistant. Keep replies clear and concise." },
       { role: "assistant", content: "Hi! How are you doing today?" }
     ]
   };
@@ -84,12 +84,27 @@ function renderMessages() {
   });
 }
 
-// Instant startup — no heavy downloads!
 function initAI() {
   statusEl.textContent = "Online • Instant Cloud";
   userInput.disabled = false;
   sendBtn.disabled = false;
   userInput.focus();
+}
+
+async function fetchWithRetry(url, retries = 3) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const text = await res.text();
+        if (text && text.trim().length > 0) return text;
+      }
+    } catch (e) {
+      // Wait briefly before retrying
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error("Server busy");
 }
 
 chatForm.addEventListener("submit", async (e) => {
@@ -116,24 +131,22 @@ chatForm.addEventListener("submit", async (e) => {
   const aiTextEl = appendMessageElement("assistant", "Thinking...");
 
   try {
-    const apiUrl = "https://" + "text.pollinations.ai/";
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: activeChat.messages,
-        model: "openai"
-      })
-    });
+    // Pack the last 6 messages into a clean prompt for the GET endpoint
+    const recentHistory = activeChat.messages
+      .slice(-6)
+      .map((m) => `${m.role === "user" ? "User" : m.role === "assistant" ? "Agenda AI" : "System"}: ${m.content}`)
+      .join("\n");
 
-    if (!response.ok) throw new Error("Server error");
+    const prompt = encodeURIComponent(recentHistory + "\nAgenda AI:");
+    const seed = Math.floor(Math.random() * 100000);
+    const apiUrl = "https://" + `text.pollinations.ai/${prompt}?seed=${seed}`;
 
-    const reply = await response.text();
-    aiTextEl.textContent = reply;
-    activeChat.messages.push({ role: "assistant", content: reply });
+    const reply = await fetchWithRetry(apiUrl);
+    aiTextEl.textContent = reply.trim();
+    activeChat.messages.push({ role: "assistant", content: reply.trim() });
     saveChats();
   } catch (err) {
-    aiTextEl.textContent = "Oops, couldn't reach the AI server. Check your internet or try again!";
+    aiTextEl.textContent = "Server is cooling down—wait 5 seconds and try again!";
     console.error(err);
   }
 
