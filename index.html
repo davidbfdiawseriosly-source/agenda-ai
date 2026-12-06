@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Auth Overlay -->
   <div id="auth-overlay" class="auth-overlay hidden">
     <div class="auth-card">
       <div class="auth-logo">
@@ -49,6 +50,44 @@
     </div>
   </div>
 
+  <!-- Settings Modal -->
+  <div id="settings-overlay" class="auth-overlay hidden">
+    <div class="auth-card" style="text-align: left;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h2 style="margin: 0;">Settings</h2>
+        <button type="button" id="close-settings-btn" class="icon-btn" style="font-size: 1.3rem;">×</button>
+      </div>
+      <p class="auth-subtitle" style="margin-bottom: 18px;">Customize Agenda AI voice & playback</p>
+
+      <div class="setting-row">
+        <div>
+          <div style="font-weight: 600; font-size: 0.95rem;">Autoplay TTS</div>
+          <div style="font-size: 0.8rem; color: #9a9aa2;">Automatically read AI responses out loud</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="tts-autoplay-toggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="input-group" style="margin-top: 16px;">
+        <label for="tts-voice-select">Groq Orpheus Voice</label>
+        <select id="tts-voice-select" class="settings-select">
+          <option value="troy">Troy (Default Male)</option>
+          <option value="austin">Austin (Expressive Male)</option>
+          <option value="daniel">Daniel (Calm Male)</option>
+          <option value="autumn">Autumn (Warm Female)</option>
+          <option value="diana">Diana (Clear Female)</option>
+          <option value="hannah">Hannah (Friendly Female)</option>
+        </select>
+      </div>
+
+      <button type="button" id="test-tts-btn" class="auth-submit-btn" style="margin-top: 18px; background: #282830;">
+        Test Voice
+      </button>
+    </div>
+  </div>
+
   <header class="titlebar">
     <div class="brand">
       <button id="toggle-sidebar-btn" class="icon-btn" title="Toggle Sidebar">
@@ -72,6 +111,12 @@
         <span class="status-dot"></span>
         <span id="status" class="status-text">Online</span>
       </div>
+      <button id="open-settings-btn" class="icon-btn" title="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
       <button id="open-auth-btn" class="header-auth-btn">Sign In</button>
     </div>
   </header>
