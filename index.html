@@ -201,22 +201,54 @@
         </select>
       </div>
 
-      <!-- Built-in Workflows Section -->
+      <!-- Extensions & Workflows Section with Importer & Warning -->
       <div class="setting-group">
-        <label class="setting-label">Built-in Workflows</label>
+        <label class="setting-label">Workflows & Extensions</label>
         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
-          <label style="display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; color: var(--text-main); background: var(--card-bg); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;">
-            <span>🌐 Live Web Research</span>
-            <input type="checkbox" id="workflow-web-search" checked style="accent-color: var(--accent); width: 16px; height: 16px;" />
+          <label style="display: flex; align-items: center; justify-content: space-between; background: var(--card-bg); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-color); cursor: pointer;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 1.2rem;">🌐</span>
+              <div>
+                <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-main);">Live Web Research</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Pulls real-time search context into chat.</div>
+              </div>
+            </div>
+            <input type="checkbox" id="ext-web-search" checked style="accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer;" />
           </label>
-          <label style="display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; color: var(--text-main); background: var(--card-bg); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;">
-            <span>📄 File Card Generator</span>
-            <input type="checkbox" id="workflow-file-cards" checked style="accent-color: var(--accent); width: 16px; height: 16px;" />
+
+          <label style="display: flex; align-items: center; justify-content: space-between; background: var(--card-bg); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-color); cursor: pointer;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 1.2rem;">📄</span>
+              <div>
+                <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-main);">File Card Generator</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Parses code blocks into downloadable cards.</div>
+              </div>
+            </div>
+            <input type="checkbox" id="ext-file-cards" checked style="accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer;" />
           </label>
-          <label style="display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; color: var(--text-main); background: var(--card-bg); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;">
-            <span>📋 Interactive Checklists</span>
-            <input type="checkbox" id="workflow-checklists" checked style="accent-color: var(--accent); width: 16px; height: 16px;" />
+
+          <label style="display: flex; align-items: center; justify-content: space-between; background: var(--card-bg); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-color); cursor: pointer;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 1.2rem;">📋</span>
+              <div>
+                <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-main);">Interactive Checklists</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Renders interactive task widgets from routines.</div>
+              </div>
+            </div>
+            <input type="checkbox" id="ext-checklists" checked style="accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer;" />
           </label>
+
+          <!-- Custom Extensions Container for Imported Extensions -->
+          <div id="custom-extensions-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+
+          <!-- File Importer & Warning Message -->
+          <div style="margin-top: 6px; padding: 10px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px;">
+            <input type="file" id="import-extension-file" class="hidden" accept=".json" />
+            <button type="button" id="import-extension-btn" class="modal-btn secondary" style="margin-top: 0; font-size: 0.82rem;">+ Import Custom Extension</button>
+            <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 8px; line-height: 1.4;">
+              ⚠️ This extension is user made and can run scripts to connect to other apps, Always be carful when using user generated extensions.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -327,11 +359,12 @@
       temperature: 0.7,
       ttsModel: "canopylabs/orpheus-v1-english",
       ttsVoice: "troy",
-      workflows: {
+      extensions: {
         webSearch: true,
         fileCards: true,
         checklists: true
-      }
+      },
+      customExtensions: []
     }));
 
     const GREETINGS = [
@@ -380,9 +413,12 @@ When the user asks to create code or files (like html, js, md, txt, json, python
     const tempSelect = document.getElementById('temp-select');
     const ttsModelSelect = document.getElementById('tts-model-select');
     const ttsVoiceSelect = document.getElementById('tts-voice-select');
-    const workflowWebSearch = document.getElementById('workflow-web-search');
-    const workflowFileCards = document.getElementById('workflow-file-cards');
-    const workflowChecklists = document.getElementById('workflow-checklists');
+    const extWebSearch = document.getElementById('ext-web-search');
+    const extFileCards = document.getElementById('ext-file-cards');
+    const extChecklists = document.getElementById('ext-checklists');
+    const importExtensionBtn = document.getElementById('import-extension-btn');
+    const importExtensionFile = document.getElementById('import-extension-file');
+    const customExtensionsList = document.getElementById('custom-extensions-list');
     const exportBtn = document.getElementById('export-btn');
     const clearAllBtn = document.getElementById('clear-all-btn');
 
@@ -393,11 +429,12 @@ When the user asks to create code or files (like html, js, md, txt, json, python
       ttsModelSelect.value = userSettings.ttsModel || "canopylabs/orpheus-v1-english";
       ttsVoiceSelect.value = userSettings.ttsVoice || "troy";
       
-      if (userSettings.workflows) {
-        workflowWebSearch.checked = userSettings.workflows.webSearch ?? true;
-        workflowFileCards.checked = userSettings.workflows.fileCards ?? true;
-        workflowChecklists.checked = userSettings.workflows.checklists ?? true;
+      if (userSettings.extensions) {
+        extWebSearch.checked = userSettings.extensions.webSearch ?? true;
+        extFileCards.checked = userSettings.extensions.fileCards ?? true;
+        extChecklists.checked = userSettings.extensions.checklists ?? true;
       }
+      renderCustomExtensions();
 
       if (supabase) {
         try {
@@ -505,11 +542,39 @@ When the user asks to create code or files (like html, js, md, txt, json, python
       });
     }
 
+    function renderCustomExtensions() {
+      if (!userSettings.customExtensions) userSettings.customExtensions = [];
+      customExtensionsList.innerHTML = userSettings.customExtensions.map((ext, idx) => `
+        <label style="display: flex; align-items: center; justify-content: space-between; background: var(--card-bg); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-color); cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 10px; overflow: hidden;">
+            <span style="font-size: 1.2rem;">🧩</span>
+            <div style="overflow: hidden;">
+              <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${ext.name || 'Custom Extension'}</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${ext.description || 'User-imported extension script.'}</div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox" data-custom-idx="${idx}" ${ext.enabled !== false ? 'checked' : ''} style="accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer;" />
+            <button type="button" class="delete-custom-ext" data-custom-idx="${idx}" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem;" title="Remove Extension">×</button>
+          </div>
+        </label>
+      `).join('');
+
+      customExtensionsList.querySelectorAll('.delete-custom-ext').forEach(btn => {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          const idx = Number(btn.dataset.customIdx);
+          userSettings.customExtensions.splice(idx, 1);
+          renderCustomExtensions();
+        };
+      });
+    }
+
     function renderAssistantContent(rawText) {
       let html = rawText;
 
-      // 1. Render Agenda Checklists (if workflow enabled)
-      if (userSettings.workflows?.checklists !== false) {
+      // 1. Render Agenda Checklists (if extension enabled)
+      if (userSettings.extensions?.checklists !== false) {
         const agendaRegex = /```agenda\s*([\s\S]*?)```/g;
         html = html.replace(agendaRegex, (_match, jsonStr) => {
           try {
@@ -522,8 +587,8 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         });
       }
 
-      // 2. Render Downloadable File Cards (if workflow enabled)
-      if (userSettings.workflows?.fileCards !== false) {
+      // 2. Render Downloadable File Cards (if extension enabled)
+      if (userSettings.extensions?.fileCards !== false) {
         const fileCodeRegex = /```([a-z0-9_-]+):([^\n]+)\s*([\s\S]*?)```/g;
         html = html.replace(fileCodeRegex, (_match, lang, filename, codeContent) => {
           const trimmedCode = codeContent.trim();
@@ -677,7 +742,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
             model: modelSelect.value, 
             messages: apiMessages,
             temperature: Number(userSettings.temperature),
-            webSearchEnabled: userSettings.workflows?.webSearch ?? true
+            webSearchEnabled: userSettings.extensions?.webSearch ?? true
           })
         });
         const data = await res.json();
@@ -728,6 +793,31 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         fileInput.value = '';
       });
 
+      importExtensionBtn.onclick = () => importExtensionFile.click();
+      importExtensionFile.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const extData = JSON.parse(ev.target.result);
+            if (!userSettings.customExtensions) userSettings.customExtensions = [];
+            userSettings.customExtensions.push({
+              name: extData.name || file.name,
+              description: extData.description || 'Imported custom extension.',
+              enabled: true,
+              script: extData.script || ''
+            });
+            renderCustomExtensions();
+            alert('Custom extension imported successfully!');
+          } catch {
+            alert('Invalid extension JSON format.');
+          }
+        };
+        reader.readAsText(file);
+        importExtensionFile.value = '';
+      });
+
       document.querySelectorAll('.suggestion-chip').forEach(chip => {
         chip.onclick = () => { userInput.value = chip.textContent; handleSend(); };
       });
@@ -740,11 +830,20 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         userSettings.temperature = tempSelect.value;
         userSettings.ttsModel = ttsModelSelect.value;
         userSettings.ttsVoice = ttsVoiceSelect.value;
-        userSettings.workflows = {
-          webSearch: workflowWebSearch.checked,
-          fileCards: workflowFileCards.checked,
-          checklists: workflowChecklists.checked
+        userSettings.extensions = {
+          webSearch: extWebSearch.checked,
+          fileCards: extFileCards.checked,
+          checklists: extChecklists.checked
         };
+        
+        // Save custom extension toggle states
+        customExtensionsList.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          const idx = Number(cb.dataset.customIdx);
+          if (userSettings.customExtensions[idx]) {
+            userSettings.customExtensions[idx].enabled = cb.checked;
+          }
+        });
+
         localStorage.setItem('agenda_ai_settings', JSON.stringify(userSettings));
         applyTheme(userSettings.theme);
         settingsOverlay.classList.add('hidden');
