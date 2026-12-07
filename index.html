@@ -5,116 +5,136 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agenda AI</title>
   <link rel="icon" type="image/png" href="favicon.png" />
-  <link rel="stylesheet" href="style.css" />
+  <style>
+    :root {
+      --bg-main: #0c0c0e;
+      --sidebar-bg: #121216;
+      --card-bg: #18181c;
+      --border-color: #282830;
+      --text-main: #f0f0f5;
+      --text-muted: #9a9aa2;
+      --accent: #2185ff;
+      --accent-hover: #0066ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg-main); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    .hidden { display: none !important; }
+
+    /* Titlebar */
+    .titlebar { height: 50px; background-color: var(--sidebar-bg); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-icon { width: 28px; height: 28px; background: black; border-radius: 6px; display: flex; align-items: center; justify-content: center; padding: 4px; }
+    .brand-name { font-weight: 600; font-size: 0.95rem; }
+    .model-select { background-color: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 10px; font-size: 0.8rem; outline: none; cursor: pointer; margin-left: 6px; }
+    .model-select:hover { border-color: var(--accent); }
+
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .status-pill { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-muted); }
+    .status-dot { width: 8px; height: 8px; background-color: #22c55e; border-radius: 50%; }
+    .icon-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 6px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .icon-btn:hover { color: var(--text-main); background-color: rgba(255,255,255,0.06); }
+    .header-auth-btn { background: var(--accent); color: white; border: none; padding: 6px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 500; cursor: pointer; }
+    .header-auth-btn:hover { background: var(--accent-hover); }
+
+    /* Workspace */
+    .workspace { display: flex; flex: 1; height: calc(100vh - 50px); overflow: hidden; }
+    .sidebar { width: 260px; background-color: var(--sidebar-bg); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 12px; transition: width 0.2s; }
+    .sidebar.collapsed { width: 0; padding: 0; overflow: hidden; border: none; }
+    .new-chat-btn { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .new-chat-btn:hover { border-color: var(--accent); }
+    .history-label { font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; margin-bottom: 8px; }
+    .history-list { list-style: none; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .history-item { padding: 8px 10px; border-radius: 8px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+    .history-item:hover, .history-item.active { background-color: var(--card-bg); color: var(--text-main); }
+    .history-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .delete-chat-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.95rem; opacity: 0; padding: 0 4px; }
+    .history-item:hover .delete-chat-btn { opacity: 1; }
+    .delete-chat-btn:hover { color: #ff4d4d; }
+
+    .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 12px; display: flex; align-items: center; justify-content: space-between; }
+    .user-badge { display: flex; align-items: center; gap: 10px; }
+    .user-avatar { width: 32px; height: 32px; background: var(--accent); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.85rem; }
+    .user-name { font-size: 0.85rem; font-weight: 500; }
+    .user-plan { font-size: 0.72rem; color: var(--text-muted); }
+    .logout-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 6px; }
+    .logout-btn:hover { color: #ff4d4d; }
+
+    /* Chat Area */
+    .chat-area { flex: 1; display: flex; flex-direction: column; position: relative; height: 100%; overflow: hidden; }
+    .chat-box { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; max-width: 840px; width: 100%; margin: 0 auto; }
+    .message { display: flex; flex-direction: column; max-width: 80%; line-height: 1.5; font-size: 0.92rem; }
+    .message.user { align-self: flex-end; background-color: var(--card-bg); border: 1px solid var(--border-color); padding: 12px 16px; border-radius: 14px 14px 2px 14px; }
+    .message.assistant { align-self: flex-start; background: transparent; padding: 4px 0; color: var(--text-main); width: 100%; }
+
+    .message-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .tts-action-btn { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.78rem; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+    .tts-action-btn:hover { color: var(--text-main); border-color: var(--accent); }
+
+    /* Suggestions */
+    .suggestions { display: flex; gap: 10px; padding: 0 24px 16px 24px; max-width: 840px; width: 100%; margin: 0 auto; flex-wrap: wrap; }
+    .suggestion-chip { background-color: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-muted); padding: 8px 14px; border-radius: 16px; font-size: 0.82rem; cursor: pointer; }
+    .suggestion-chip:hover { border-color: var(--accent); color: var(--text-main); }
+
+    /* Input Area */
+    .input-wrapper { padding: 16px 24px 24px 24px; background: linear-gradient(to top, var(--bg-main) 80%, transparent); display: flex; justify-content: center; }
+    .input-stack { max-width: 800px; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+    .attachment-preview { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 8px; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 12px; }
+    .file-card { display: flex; align-items: center; gap: 8px; background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; color: var(--text-main); max-width: 220px; }
+    .file-card img { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; }
+    .file-card-info { display: flex; flex-direction: column; overflow: hidden; }
+    .file-card-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .file-card-size { font-size: 0.7rem; color: var(--text-muted); }
+    .file-card-remove { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; }
+    .file-card-remove:hover { color: #ff4d4d; }
+
+    .msg-attachments { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+    .msg-image-preview { max-width: 240px; max-height: 180px; border-radius: 10px; border: 1px solid var(--border-color); }
+
+    .prompt-pill { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .prompt-pill:focus-within { border-color: var(--accent); }
+    .prompt-pill input[type="text"] { flex: 1; background: transparent; border: none; color: var(--text-main); font-size: 0.92rem; outline: none; }
+    .pill-icon-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 6px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .pill-icon-btn:hover { color: var(--text-main); background-color: rgba(255,255,255,0.06); }
+    .pill-icon-btn.recording { color: #ff4d4d; animation: pulseMic 1.2s infinite; }
+    @keyframes pulseMic { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+
+    .send-btn { background: var(--accent); border: none; color: white; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .send-btn:hover { background: var(--accent-hover); }
+
+    /* Interactive Agenda Checklist */
+    .agenda-card { background-color: #14141a; border: 1px solid var(--border-color); border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+    .agenda-card-title { font-weight: 600; font-size: 0.92rem; margin-bottom: 8px; color: #ffffff; }
+    .agenda-task-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 0.88rem; cursor: pointer; }
+    .agenda-task-row input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+    .agenda-task-row.done span { text-decoration: line-through; color: var(--text-muted); }
+
+    /* Modals */
+    .auth-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+    .auth-card { background: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 28px; width: 380px; text-align: center; }
+    .auth-submit-btn { width: 100%; background: var(--accent); color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 500; cursor: pointer; margin-top: 12px; }
+  </style>
 </head>
 <body>
   <!-- Auth Overlay -->
   <div id="auth-overlay" class="auth-overlay hidden">
     <div class="auth-card">
-      <div class="auth-logo">
-        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
-          <rect width="100" height="100" rx="20" fill="black" />
-          <polygon points="50,12 15,82 32,82 50,45" fill="#ffffff" />
-          <polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff" />
-        </svg>
-      </div>
-      <h2 id="auth-title">Welcome to Agenda AI</h2>
-      <p id="auth-subtitle" class="auth-subtitle">Sign in to sync your chats across devices</p>
-
-      <div style="margin-bottom: 18px;">
-        <button type="button" id="github-login-btn" class="auth-submit-btn" style="background: #242428; border: 1px solid #383840; display: flex; align-items: center; justify-content: center; gap: 10px;">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-          Sign in with GitHub
-        </button>
-        <div style="color: #666670; font-size: 0.82rem; margin-top: 12px;">or continue with email</div>
-      </div>
-
-      <div class="auth-tabs">
-        <button type="button" id="tab-signin" class="auth-tab active">Sign In</button>
-        <button type="button" id="tab-signup" class="auth-tab">Sign Up</button>
-      </div>
-
-      <form id="auth-form" class="auth-form">
-        <div id="name-field" class="input-group hidden">
-          <label for="auth-name">Display Name</label>
-          <input type="text" id="auth-name" placeholder="e.g. StupidStudios" autocomplete="off" />
-        </div>
-
-        <div class="input-group">
-          <label for="auth-email">Email</label>
-          <input type="email" id="auth-email" placeholder="you@example.com" required autocomplete="email" />
-        </div>
-
-        <div class="input-group">
-          <label for="auth-password">Password (min 6 chars)</label>
-          <input type="password" id="auth-password" placeholder="••••••••" minlength="6" required autocomplete="current-password" />
-        </div>
-
-        <p id="auth-error" class="auth-error"></p>
-
-        <button type="submit" id="auth-submit" class="auth-submit-btn">Sign In</button>
-      </form>
-
-      <button type="button" id="guest-btn" class="guest-btn">Continue as Guest</button>
-    </div>
-  </div>
-
-  <!-- Settings Modal -->
-  <div id="settings-overlay" class="auth-overlay hidden">
-    <div class="auth-card" style="text-align: left;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-        <h2 style="margin: 0;">Settings</h2>
-        <button type="button" id="close-settings-btn" class="icon-btn" style="font-size: 1.3rem;">×</button>
-      </div>
-      <p class="auth-subtitle" style="margin-bottom: 18px;">Customize Agenda AI voice & playback</p>
-
-      <div class="setting-row">
-        <div>
-          <div style="font-weight: 600; font-size: 0.95rem;">Autoplay TTS</div>
-          <div style="font-size: 0.8rem; color: #9a9aa2;">Automatically read AI responses out loud</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="tts-autoplay-toggle" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="input-group" style="margin-top: 16px;">
-        <label for="tts-voice-select">Groq Orpheus Voice</label>
-        <select id="tts-voice-select" class="settings-select">
-          <option value="troy">Troy (Default Male)</option>
-          <option value="austin">Austin (Expressive Male)</option>
-          <option value="daniel">Daniel (Calm Male)</option>
-          <option value="autumn">Autumn (Warm Female)</option>
-          <option value="diana">Diana (Clear Female)</option>
-          <option value="hannah">Hannah (Friendly Female)</option>
-        </select>
-      </div>
-
-      <button type="button" id="test-tts-btn" class="auth-submit-btn" style="margin-top: 18px; background: #282830;">
-        Test Voice
-      </button>
+      <h2>Welcome to Agenda AI</h2>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin: 8px 0 16px 0;">Sign in to sync your chats across devices</p>
+      <button type="button" id="guest-btn" class="auth-submit-btn" style="background: var(--card-bg); border: 1px solid var(--border-color);">Continue as Guest</button>
     </div>
   </div>
 
   <header class="titlebar">
     <div class="brand">
       <button id="toggle-sidebar-btn" class="icon-btn" title="Toggle Sidebar">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <line x1="3" y1="12" x2="21" y2="12"></line>
-          <line x1="3" y1="18" x2="21" y2="18"></line>
-        </svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
       </button>
       <div class="logo-icon">
-        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-          <polygon points="50,12 15,82 32,82 50,45" fill="#ffffff" />
-          <polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff" />
-        </svg>
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,12 15,82 32,82 50,45" fill="#ffffff"/><polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff"/></svg>
       </div>
       <span class="brand-name">Agenda AI</span>
-
-      <!-- AI Model Switcher -->
       <select id="model-select" class="model-select" title="Switch AI Model">
         <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Smart)</option>
         <option value="llama-3.1-8b-instant">Llama 3.1 8B (Fast)</option>
@@ -123,96 +143,49 @@
     </div>
 
     <div class="header-right">
-      <div class="status-pill">
-        <span class="status-dot"></span>
-        <span id="status" class="status-text">Online</span>
-      </div>
-      <button id="open-settings-btn" class="icon-btn" title="Settings">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-      </button>
+      <div class="status-pill"><span class="status-dot"></span><span class="status-text">Online</span></div>
       <button id="open-auth-btn" class="header-auth-btn">Sign In</button>
     </div>
   </header>
 
   <div class="workspace">
     <aside id="sidebar" class="sidebar">
-      <button id="new-chat-btn" class="new-chat-btn">
-        <span>+</span> New Chat
-      </button>
+      <button id="new-chat-btn" class="new-chat-btn"><span>+</span> New Chat</button>
       <div class="history-label">Chat History</div>
       <ul id="history-list" class="history-list"></ul>
-
       <div class="sidebar-footer">
         <div class="user-badge">
           <div id="user-avatar" class="user-avatar">G</div>
-          <div class="user-meta">
-            <div id="user-display-name" class="user-name">Guest</div>
-            <div id="user-plan" class="user-plan">Guest Session</div>
-          </div>
+          <div class="user-meta"><div id="user-display-name" class="user-name">Guest</div><div id="user-plan" class="user-plan">Guest Session</div></div>
         </div>
         <button id="logout-btn" class="logout-btn" title="Sign Out">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
         </button>
       </div>
     </aside>
 
     <main class="chat-area">
       <div id="chat-box" class="chat-box"></div>
-
       <div id="suggestions" class="suggestions">
         <button class="suggestion-chip">Make a homework checklist for tonight</button>
         <button class="suggestion-chip">Write a short story about space</button>
         <button class="suggestion-chip">Tell me a funny joke</button>
         <button class="suggestion-chip">Explain how AI works simply</button>
       </div>
-
       <div class="input-wrapper">
         <div class="input-stack">
-          <!-- Attached File / Image Cards Preview -->
           <div id="attachment-preview" class="attachment-preview hidden"></div>
-
           <form id="chat-form" class="prompt-pill">
-            <input
-              type="file"
-              id="file-input"
-              class="hidden"
-              multiple
-              accept="image/*,.txt,.md,.js,.py,.html,.css,.json,.csv"
-            />
+            <input type="file" id="file-input" class="hidden" multiple accept="image/*,.txt,.md,.js,.py,.html,.css,.json,.csv" />
             <button type="button" id="attach-btn" class="pill-icon-btn" title="Attach File or Image">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
-              </svg>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
             </button>
-
-            <input
-              type="text"
-              id="user-input"
-              placeholder="Message Agenda AI..."
-              autocomplete="off"
-            />
-
+            <input type="text" id="user-input" placeholder="Message Agenda AI..." autocomplete="off" />
             <button type="button" id="mic-btn" class="pill-icon-btn" title="Voice Input">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                <line x1="12" y1="19" x2="12" y2="23"></line>
-                <line x1="8" y1="23" x2="16" y2="23"></line>
-              </svg>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
             </button>
-
             <button type="submit" id="send-btn" class="send-btn" title="Send">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="19" x2="12" y2="5"></line>
-                <polyline points="5 12 12 5 19 12"></polyline>
-              </svg>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
             </button>
           </form>
         </div>
@@ -221,6 +194,311 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script type="module" src="script.js"></script>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const SUPABASE_URL = 'https://iuzqudljgvpbvhpxlues.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const WORKER_URL = 'https://divine-feather-5b8b.davidbfdiawseriosly.workers.dev';
+
+    let supabase;
+    try {
+      supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    } catch {
+      supabase = null;
+    }
+
+    let currentUser = null;
+    let chats = [];
+    let currentChatId = null;
+    let pendingAttachments = [];
+
+    const GREETINGS = [
+      "Hey! What's on your agenda today?",
+      "Ready to get things done? Ask me anything.",
+      "Welcome back! Need help planning, writing, or coding?"
+    ];
+
+    const SYSTEM_PROMPT = `You are Agenda AI, a helpful AI assistant. When the user asks for a schedule or checklist, include:
+\`\`\`agenda
+{
+  "title": "Checklist Title",
+  "tasks": ["Task 1", "Task 2"]
+}
+\`\`\``;
+
+    const chatBox = document.getElementById('chat-box');
+    const chatForm = document.getElementById('chat-form');
+    const userInput = document.getElementById('user-input');
+    const historyList = document.getElementById('history-list');
+    const newChatBtn = document.getElementById('new-chat-btn');
+    const suggestionsEl = document.getElementById('suggestions');
+    const modelSelect = document.getElementById('model-select');
+    const fileInput = document.getElementById('file-input');
+    const attachBtn = document.getElementById('attach-btn');
+    const attachmentPreview = document.getElementById('attachment-preview');
+    const micBtn = document.getElementById('mic-btn');
+    const authOverlay = document.getElementById('auth-overlay');
+    const openAuthBtn = document.getElementById('open-auth-btn');
+    const guestBtn = document.getElementById('guest-btn');
+
+    async function init() {
+      if (supabase) {
+        try {
+          const { data: { session }, error } = await supabase.auth.getSession();
+          if (error) {
+            await supabase.auth.signOut();
+            currentUser = null;
+          } else {
+            currentUser = session?.user || null;
+          }
+        } catch {
+          currentUser = null;
+        }
+      }
+      updateUserUI();
+      setupEvents();
+      setupSpeechRecognition();
+      await loadChats();
+    }
+
+    function updateUserUI() {
+      if (currentUser) {
+        const name = currentUser.user_metadata?.full_name || currentUser.email.split('@')[0];
+        document.getElementById('user-display-name').textContent = name;
+        document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
+        document.getElementById('user-plan').textContent = 'Cloud Synced';
+        openAuthBtn.classList.add('hidden');
+      } else {
+        document.getElementById('user-display-name').textContent = 'Guest';
+        document.getElementById('user-avatar').textContent = 'G';
+        document.getElementById('user-plan').textContent = 'Guest Session';
+        openAuthBtn.classList.remove('hidden');
+      }
+    }
+
+    async function loadChats() {
+      if (currentUser && supabase) {
+        const { data, error } = await supabase.from('chats').select('*').order('updated_at', { ascending: false });
+        chats = !error && data ? data : [];
+      } else {
+        chats = JSON.parse(localStorage.getItem('agenda_ai_chats') || '[]');
+      }
+
+      if (chats.length === 0) {
+        createNewChat();
+      } else {
+        currentChatId = chats[0].id;
+        renderHistory();
+        renderMessages();
+      }
+    }
+
+    async function saveChat(chat) {
+      chat.updated_at = new Date().toISOString();
+      if (currentUser && supabase) {
+        await supabase.from('chats').upsert({ id: chat.id, user_id: currentUser.id, title: chat.title, messages: chat.messages, updated_at: chat.updated_at });
+      } else {
+        localStorage.setItem('agenda_ai_chats', JSON.stringify(chats));
+      }
+      renderHistory();
+    }
+
+    async function deleteChat(chatId, e) {
+      e.stopPropagation();
+      chats = chats.filter(c => c.id !== chatId);
+      if (currentUser && supabase) {
+        await supabase.from('chats').delete().eq('id', chatId);
+      } else {
+        localStorage.setItem('agenda_ai_chats', JSON.stringify(chats));
+      }
+      if (chats.length === 0) createNewChat();
+      else {
+        if (currentChatId === chatId) currentChatId = chats[0].id;
+        renderHistory();
+        renderMessages();
+      }
+    }
+
+    function createNewChat() {
+      const greeting = GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+      const newChat = { id: crypto.randomUUID(), title: 'New Chat', messages: [{ role: 'assistant', content: greeting }], updated_at: new Date().toISOString() };
+      chats.unshift(newChat);
+      currentChatId = newChat.id;
+      saveChat(newChat);
+      renderMessages();
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      chats.forEach(chat => {
+        const li = document.createElement('li');
+        li.className = `history-item ${chat.id === currentChatId ? 'active' : ''}`;
+        li.innerHTML = `<span class="history-title">${chat.title}</span><button class="delete-chat-btn" title="Delete">×</button>`;
+        li.querySelector('.history-title').onclick = () => { currentChatId = chat.id; renderHistory(); renderMessages(); };
+        li.querySelector('.delete-chat-btn').onclick = (e) => deleteChat(chat.id, e);
+        historyList.appendChild(li);
+      });
+    }
+
+    function renderAssistantContent(rawText) {
+      const agendaRegex = /```agenda\s*([\s\S]*?)```/g;
+      let html = rawText.replace(agendaRegex, (_match, jsonStr) => {
+        try {
+          const parsed = JSON.parse(jsonStr.trim());
+          const tasksHtml = (parsed.tasks || []).map((task) => `
+            <label class="agenda-task-row"><input type="checkbox" /><span>${task}</span></label>
+          `).join('');
+          return `<div class="agenda-card"><div class="agenda-card-title">📋 ${parsed.title || 'Agenda'}</div>${tasksHtml}</div>`;
+        } catch { return ''; }
+      });
+      return marked.parse(html);
+    }
+
+    function renderMessages() {
+      const chat = chats.find(c => c.id === currentChatId);
+      if (!chat) return;
+      suggestionsEl.classList.toggle('hidden', chat.messages.length > 1);
+      chatBox.innerHTML = '';
+
+      chat.messages.forEach((msg, idx) => {
+        const div = document.createElement('div');
+        div.className = `message ${msg.role}`;
+
+        let attachmentsHtml = '';
+        if (msg.attachments?.length) {
+          attachmentsHtml = `<div class="msg-attachments">` + msg.attachments.map(att =>
+            att.type === 'image' ? `<img src="${att.dataUrl}" class="msg-image-preview" />` : `<div class="file-card"><span>📄</span><span>${att.name}</span></div>`
+          ).join('') + `</div>`;
+        }
+
+        const bodyHtml = msg.role === 'assistant' ? renderAssistantContent(msg.content) : `<p>${msg.content.replace(/</g, '&lt;')}</p>`;
+        div.innerHTML = `${attachmentsHtml}<div class="message-content">${bodyHtml}</div>${msg.role === 'assistant' ? `<div class="message-actions"><button class="tts-action-btn copy-btn">📋 Copy</button></div>` : ''}`;
+
+        div.querySelectorAll('.agenda-task-row input').forEach(cb => {
+          cb.addEventListener('change', (e) => e.target.closest('.agenda-task-row').classList.toggle('done', e.target.checked));
+        });
+
+        if (msg.role === 'assistant') {
+          const copyBtn = div.querySelector('.copy-btn');
+          if (copyBtn) copyBtn.onclick = (e) => { navigator.clipboard.writeText(msg.content); e.target.textContent = '✓ Copied'; setTimeout(() => e.target.textContent = '📋 Copy', 1500); };
+        }
+        chatBox.appendChild(div);
+      });
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function handleSend(e) {
+      if (e) e.preventDefault();
+      const text = userInput.value.trim();
+      if (!text && pendingAttachments.length === 0) return;
+      const chat = chats.find(c => c.id === currentChatId);
+      if (!chat) return;
+
+      if (chat.title === 'New Chat') chat.title = (text || pendingAttachments[0].name).slice(0, 28);
+      const attachmentsCopy = [...pendingAttachments];
+      pendingAttachments = [];
+      attachmentPreview.classList.add('hidden');
+      attachmentPreview.innerHTML = '';
+      userInput.value = '';
+
+      chat.messages.push({ role: 'user', content: text || 'Analyze attached file.', attachments: attachmentsCopy });
+      renderMessages();
+      await saveChat(chat);
+      await requestAIResponse(chat);
+    }
+
+    async function requestAIResponse(chat) {
+      const apiMessages = [{ role: 'system', content: SYSTEM_PROMPT }];
+      chat.messages.forEach(m => {
+        let textContent = m.content;
+        const images = [];
+        if (m.attachments) {
+          m.attachments.forEach(att => {
+            if (att.type === 'text') textContent += `\n\n--- File: ${att.name} ---\n${att.content}`;
+            else if (att.type === 'image') images.push({ type: 'image_url', image_url: { url: att.dataUrl } });
+          });
+        }
+        if (images.length > 0) apiMessages.push({ role: m.role, content: [{ type: 'text', text: textContent }, ...images] });
+        else apiMessages.push({ role: m.role, content: textContent });
+      });
+
+      chat.messages.push({ role: 'assistant', content: 'Thinking...' });
+      renderMessages();
+
+      try {
+        const res = await fetch(`${WORKER_URL}/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: modelSelect.value, messages: apiMessages })
+        });
+        const data = await res.json();
+        chat.messages[chat.messages.length - 1].content = data.choices?.[0]?.message?.content || 'Error response.';
+        renderMessages();
+        await saveChat(chat);
+      } catch {
+        chat.messages[chat.messages.length - 1].content = 'Network error reaching AI.';
+        renderMessages();
+      }
+    }
+
+    function setupSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) { micBtn.style.display = 'none'; return; }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      micBtn.onclick = () => micBtn.classList.contains('recording') ? recognition.stop() : (recognition.start(), micBtn.classList.add('recording'));
+      recognition.onresult = (e) => { userInput.value = (userInput.value + ' ' + e.results[0][0].transcript).trim(); };
+      recognition.onend = () => micBtn.classList.remove('recording');
+    }
+
+    function setupEvents() {
+      chatForm.addEventListener('submit', handleSend);
+      newChatBtn.addEventListener('click', createNewChat);
+      attachBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async (e) => {
+        for (const file of e.target.files) {
+          if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              pendingAttachments.push({ type: 'image', name: file.name, dataUrl: ev.target.result });
+              renderAttachments();
+            };
+            reader.readAsDataURL(file);
+            modelSelect.value = 'meta-llama/llama-4-scout-17b-16e-instruct';
+          } else {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              pendingAttachments.push({ type: 'text', name: file.name, content: ev.target.result.slice(0, 15000) });
+              renderAttachments();
+            };
+            reader.readAsText(file);
+          }
+        }
+        fileInput.value = '';
+      });
+
+      document.querySelectorAll('.suggestion-chip').forEach(chip => {
+        chip.onclick = () => { userInput.value = chip.textContent; handleSend(); };
+      });
+      document.getElementById('toggle-sidebar-btn').onclick = () => document.getElementById('sidebar').classList.toggle('collapsed');
+      openAuthBtn.onclick = () => authOverlay.classList.remove('hidden');
+      guestBtn.onclick = () => authOverlay.classList.add('hidden');
+      document.getElementById('logout-btn').onclick = () => { currentUser = null; updateUserUI(); loadChats(); };
+    }
+
+    function renderAttachments() {
+      if (pendingAttachments.length === 0) { attachmentPreview.classList.add('hidden'); return; }
+      attachmentPreview.classList.remove('hidden');
+      attachmentPreview.innerHTML = pendingAttachments.map((att, idx) => `
+        <div class="file-card"><span>${att.type === 'image' ? '🖼️' : '📄'}</span><span class="file-card-name">${att.name}</span><button type="button" class="file-card-remove" data-idx="${idx}">×</button></div>
+      `).join('');
+      attachmentPreview.querySelectorAll('.file-card-remove').forEach(btn => {
+        btn.onclick = () => { pendingAttachments.splice(Number(btn.dataset.idx), 1); renderAttachments(); };
+      });
+    }
+
+    init();
+  </script>
 </body>
 </html>
