@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agenda AI</title>
   <link rel="icon" type="image/png" href="favicon.png" />
   <style>
-    :root {
+    /* Theme Variables */
+    :root[data-theme="dark"] {
       --bg-main: #0c0c0e;
       --sidebar-bg: #121216;
       --card-bg: #18181c;
@@ -15,9 +16,22 @@
       --text-muted: #9a9aa2;
       --accent: #2185ff;
       --accent-hover: #0066ff;
+      --input-bg: #18181c;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    :root[data-theme="light"] {
+      --bg-main: #f4f4f7;
+      --sidebar-bg: #eaeaef;
+      --card-bg: #ffffff;
+      --border-color: #d1d1d8;
+      --text-main: #1a1a24;
+      --text-muted: #666675;
+      --accent: #0066ff;
+      --accent-hover: #0052cc;
+      --input-bg: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
     body { background-color: var(--bg-main); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
     .hidden { display: none !important; }
@@ -25,16 +39,17 @@
     /* Titlebar */
     .titlebar { height: 50px; background-color: var(--sidebar-bg); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .logo-icon { width: 28px; height: 28px; background: black; border-radius: 6px; display: flex; align-items: center; justify-content: center; padding: 4px; }
+    .logo-icon { width: 28px; height: 28px; background: var(--text-main); border-radius: 6px; display: flex; align-items: center; justify-content: center; padding: 4px; }
+    .logo-icon svg polygon:first-child { fill: var(--bg-main); }
     .brand-name { font-weight: 600; font-size: 0.95rem; }
     .model-select { background-color: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 10px; font-size: 0.8rem; outline: none; cursor: pointer; margin-left: 6px; }
     .model-select:hover { border-color: var(--accent); }
 
     .header-right { display: flex; align-items: center; gap: 12px; }
-    .status-pill { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-muted); }
+    .status-pill { display: flex; align-items: center; gap: 6px; font-size: 0.80rem; color: var(--text-muted); }
     .status-dot { width: 8px; height: 8px; background-color: #22c55e; border-radius: 50%; }
     .icon-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 6px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
-    .icon-btn:hover { color: var(--text-main); background-color: rgba(255,255,255,0.06); }
+    .icon-btn:hover { color: var(--text-main); background-color: rgba(128,128,128,0.1); }
     .header-auth-btn { background: var(--accent); color: white; border: none; padding: 6px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 500; cursor: pointer; }
     .header-auth-btn:hover { background: var(--accent-hover); }
 
@@ -54,12 +69,11 @@
     .delete-chat-btn:hover { color: #ff4d4d; }
 
     .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 12px; display: flex; align-items: center; justify-content: space-between; }
-    .user-badge { display: flex; align-items: center; gap: 10px; }
+    .user-badge { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .user-avatar { width: 32px; height: 32px; background: var(--accent); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.85rem; }
     .user-name { font-size: 0.85rem; font-weight: 500; }
     .user-plan { font-size: 0.72rem; color: var(--text-muted); }
-    .logout-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 6px; }
-    .logout-btn:hover { color: #ff4d4d; }
+    .footer-actions { display: flex; gap: 4px; }
 
     /* Chat Area */
     .chat-area { flex: 1; display: flex; flex-direction: column; position: relative; height: 100%; overflow: hidden; }
@@ -69,7 +83,7 @@
     .message.assistant { align-self: flex-start; background: transparent; padding: 4px 0; color: var(--text-main); width: 100%; }
 
     .message-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-    .tts-action-btn { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.78rem; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+    .tts-action-btn { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.78rem; padding: 4px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
     .tts-action-btn:hover { color: var(--text-main); border-color: var(--accent); }
 
     /* Suggestions */
@@ -83,20 +97,18 @@
     .attachment-preview { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 8px; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 12px; }
     .file-card { display: flex; align-items: center; gap: 8px; background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; color: var(--text-main); max-width: 220px; }
     .file-card img { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; }
-    .file-card-info { display: flex; flex-direction: column; overflow: hidden; }
     .file-card-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-    .file-card-size { font-size: 0.7rem; color: var(--text-muted); }
     .file-card-remove { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; }
     .file-card-remove:hover { color: #ff4d4d; }
 
     .msg-attachments { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
     .msg-image-preview { max-width: 240px; max-height: 180px; border-radius: 10px; border: 1px solid var(--border-color); }
 
-    .prompt-pill { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .prompt-pill { background-color: var(--input-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
     .prompt-pill:focus-within { border-color: var(--accent); }
     .prompt-pill input[type="text"] { flex: 1; background: transparent; border: none; color: var(--text-main); font-size: 0.92rem; outline: none; }
     .pill-icon-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 6px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
-    .pill-icon-btn:hover { color: var(--text-main); background-color: rgba(255,255,255,0.06); }
+    .pill-icon-btn:hover { color: var(--text-main); background-color: rgba(128,128,128,0.1); }
     .pill-icon-btn.recording { color: #ff4d4d; animation: pulseMic 1.2s infinite; }
     @keyframes pulseMic { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 
@@ -104,26 +116,71 @@
     .send-btn:hover { background: var(--accent-hover); }
 
     /* Interactive Agenda Checklist */
-    .agenda-card { background-color: #14141a; border: 1px solid var(--border-color); border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
-    .agenda-card-title { font-weight: 600; font-size: 0.92rem; margin-bottom: 8px; color: #ffffff; }
+    .agenda-card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+    .agenda-card-title { font-weight: 600; font-size: 0.92rem; margin-bottom: 8px; color: var(--text-main); }
     .agenda-task-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 0.88rem; cursor: pointer; }
     .agenda-task-row input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
     .agenda-task-row.done span { text-decoration: line-through; color: var(--text-muted); }
 
-    /* Auth Modal */
-    .auth-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-    .auth-card { background: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 28px; width: 380px; text-align: center; }
-    .auth-submit-btn { width: 100%; background: var(--accent); color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 500; cursor: pointer; margin-top: 12px; }
+    /* Modals (Auth & Settings) */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+    .modal-card { background: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 28px; width: 420px; max-width: 90vw; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    .modal-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-subtitle { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px; }
+    .setting-group { margin-bottom: 16px; }
+    .setting-label { font-size: 0.82rem; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; display: block; }
+    .setting-select, .setting-input { width: 100%; background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; outline: none; }
+    .setting-select:focus, .setting-input:focus { border-color: var(--accent); }
+    .modal-btn { width: 100%; background: var(--accent); color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 500; cursor: pointer; margin-top: 8px; }
+    .modal-btn:hover { background: var(--accent-hover); }
+    .modal-btn.secondary { background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color); }
+    .modal-btn.secondary:hover { border-color: var(--accent); }
   </style>
 </head>
 <body>
-  <!-- Auth Overlay -->
-  <div id="auth-overlay" class="auth-overlay hidden">
-    <div class="auth-card">
+  <!-- Auth Modal -->
+  <div id="auth-overlay" class="modal-overlay hidden">
+    <div class="modal-card" style="text-align: center;">
       <h2>Welcome to Agenda AI</h2>
       <p style="color: var(--text-muted); font-size: 0.85rem; margin: 8px 0 16px 0;">Sign in to sync your chats across devices</p>
-      <button type="button" id="github-login-btn" class="auth-submit-btn" style="background: #242428; border: 1px solid #383840;">Sign in with GitHub</button>
-      <button type="button" id="guest-btn" class="auth-submit-btn" style="background: var(--card-bg); border: 1px solid var(--border-color);">Continue as Guest</button>
+      <button type="button" id="github-login-btn" class="modal-btn" style="background: #242428; border: 1px solid #383840;">Sign in with GitHub</button>
+      <button type="button" id="guest-btn" class="modal-btn secondary">Continue as Guest</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-overlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-title">Settings <button id="close-settings-btn" class="icon-btn">✕</button></div>
+      <div class="modal-subtitle">Customize your Agenda AI experience</div>
+      
+      <div class="setting-group">
+        <label class="setting-label">Theme Appearance</label>
+        <select id="theme-select" class="setting-select">
+          <option value="dark">Dark Mode</option>
+          <option value="light">Light Mode</option>
+          <option value="auto">System / Auto</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <label class="setting-label">Default Assistant Creativity (Temperature)</label>
+        <select id="temp-select" class="setting-select">
+          <option value="0.3">Precise & Focused (0.3)</option>
+          <option value="0.7" selected>Balanced (0.7)</option>
+          <option value="1.0">Creative & Expressive (1.0)</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <label class="setting-label">Data Management</label>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="export-btn" class="modal-btn secondary" style="margin-top:0;">Export Chats JSON</button>
+          <button type="button" id="clear-all-btn" class="modal-btn secondary" style="margin-top:0; color:#ff4d4d; border-color: rgba(255,77,77,0.3);">Clear All Chats</button>
+        </div>
+      </div>
+
+      <button type="button" id="save-settings-btn" class="modal-btn" style="margin-top: 12px;">Save & Close</button>
     </div>
   </div>
 
@@ -137,7 +194,6 @@
       </div>
       <span class="brand-name">Agenda AI</span>
       
-      <!-- Expanded Active Groq Models Dropdown -->
       <select id="model-select" class="model-select" title="Switch AI Model">
         <option value="openai/gpt-oss-120b">GPT-OSS 120B (Flagship Reasoning)</option>
         <option value="openai/gpt-oss-20b">GPT-OSS 20B (Ultra Fast)</option>
@@ -158,13 +214,18 @@
       <div class="history-label">Chat History</div>
       <ul id="history-list" class="history-list"></ul>
       <div class="sidebar-footer">
-        <div class="user-badge">
+        <div id="user-profile-trigger" class="user-badge" title="User Profile">
           <div id="user-avatar" class="user-avatar">G</div>
           <div class="user-meta"><div id="user-display-name" class="user-name">Guest</div><div id="user-plan" class="user-plan">Guest Session</div></div>
         </div>
-        <button id="logout-btn" class="logout-btn" title="Sign Out">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-        </button>
+        <div class="footer-actions">
+          <button id="open-settings-btn" class="icon-btn" title="Settings">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </button>
+          <button id="logout-btn" class="icon-btn hidden" title="Sign Out">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          </button>
+        </div>
       </div>
     </aside>
 
@@ -206,16 +267,15 @@
     const WORKER_URL = 'https://divine-feather-5b8b.davidbfdiawseriosly.workers.dev';
 
     let supabase;
-    try {
-      supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-    } catch {
-      supabase = null;
-    }
+    try { supabase = createClient(SUPABASE_URL, SUPABASE_KEY); } catch { supabase = null; }
 
     let currentUser = null;
     let chats = [];
     let currentChatId = null;
     let pendingAttachments = [];
+
+    // Settings State
+    let userSettings = JSON.parse(localStorage.getItem('agenda_ai_settings') || '{"theme": "dark", "temperature": 0.7}');
 
     const GREETINGS = [
       "Hey! What's on your agenda today?",
@@ -246,15 +306,28 @@
     const openAuthBtn = document.getElementById('open-auth-btn');
     const guestBtn = document.getElementById('guest-btn');
     const githubLoginBtn = document.getElementById('github-login-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    // Settings Elements
+    const settingsOverlay = document.getElementById('settings-overlay');
+    const openSettingsBtn = document.getElementById('open-settings-btn');
+    const closeSettingsBtn = document.getElementById('close-settings-btn');
+    const saveSettingsBtn = document.getElementById('save-settings-btn');
+    const themeSelect = document.getElementById('theme-select');
+    const tempSelect = document.getElementById('temp-select');
+    const exportBtn = document.getElementById('export-btn');
+    const clearAllBtn = document.getElementById('clear-all-btn');
 
     async function init() {
+      applyTheme(userSettings.theme);
+      tempSelect.value = userSettings.temperature;
+      themeSelect.value = userSettings.theme;
+
       if (supabase) {
         try {
           const { data: { session } } = await supabase.auth.getSession();
           currentUser = session?.user || null;
-        } catch {
-          currentUser = null;
-        }
+        } catch { currentUser = null; }
         supabase.auth.onAuthStateChange((_event, session) => {
           currentUser = session?.user || null;
           updateUserUI();
@@ -267,6 +340,15 @@
       await loadChats();
     }
 
+    function applyTheme(theme) {
+      if (theme === 'auto') {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+      } else {
+        document.documentElement.setAttribute('data-theme', theme);
+      }
+    }
+
     function updateUserUI() {
       if (currentUser) {
         const name = currentUser.user_metadata?.full_name || currentUser.email.split('@')[0];
@@ -274,11 +356,13 @@
         document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
         document.getElementById('user-plan').textContent = 'Cloud Synced';
         openAuthBtn.classList.add('hidden');
+        logoutBtn.classList.remove('hidden');
       } else {
         document.getElementById('user-display-name').textContent = 'Guest';
         document.getElementById('user-avatar').textContent = 'G';
         document.getElementById('user-plan').textContent = 'Guest Session';
         openAuthBtn.classList.remove('hidden');
+        logoutBtn.classList.add('hidden');
       }
     }
 
@@ -290,9 +374,8 @@
         chats = JSON.parse(localStorage.getItem('agenda_ai_chats') || '[]');
       }
 
-      if (chats.length === 0) {
-        createNewChat();
-      } else {
+      if (chats.length === 0) createNewChat();
+      else {
         currentChatId = chats[0].id;
         renderHistory();
         renderMessages();
@@ -373,12 +456,23 @@
         let attachmentsHtml = '';
         if (msg.attachments?.length) {
           attachmentsHtml = `<div class="msg-attachments">` + msg.attachments.map(att =>
-            att.type === 'image' ? `<img src="${att.dataUrl}" class="msg-image-preview" />` : `<div class="file-card"><span>📄</span><span>${att.name}</span></div>`
+            att.type === 'image' ? `<img src="${att.dataUrl}" class="msg-image-preview" />` : `<div class="file-card"><span>📄</span><span class="file-card-name">${att.name}</span></div>`
           ).join('') + `</div>`;
         }
 
         const bodyHtml = msg.role === 'assistant' ? renderAssistantContent(msg.content) : `<p>${msg.content.replace(/</g, '&lt;')}</p>`;
-        div.innerHTML = `${attachmentsHtml}<div class="message-content">${bodyHtml}</div>${msg.role === 'assistant' ? `<div class="message-actions"><button class="tts-action-btn copy-btn">📋 Copy</button></div>` : ''}`;
+        
+        let actionsHtml = '';
+        if (msg.role === 'assistant') {
+          actionsHtml = `
+            <div class="message-actions">
+              <button class="tts-action-btn copy-btn">📋 Copy</button>
+              <button class="tts-action-btn tts-btn">🔊 Listen</button>
+            </div>
+          `;
+        }
+
+        div.innerHTML = `${attachmentsHtml}<div class="message-content">${bodyHtml}</div>${actionsHtml}`;
 
         div.querySelectorAll('.agenda-task-row input').forEach(cb => {
           cb.addEventListener('change', (e) => e.target.closest('.agenda-task-row').classList.toggle('done', e.target.checked));
@@ -386,7 +480,36 @@
 
         if (msg.role === 'assistant') {
           const copyBtn = div.querySelector('.copy-btn');
-          if (copyBtn) copyBtn.onclick = (e) => { navigator.clipboard.writeText(msg.content); e.target.textContent = '✓ Copied'; setTimeout(() => e.target.textContent = '📋 Copy', 1500); };
+          if (copyBtn) {
+            copyBtn.onclick = (e) => {
+              navigator.clipboard.writeText(msg.content);
+              e.target.textContent = '✓ Copied';
+              setTimeout(() => e.target.textContent = '📋 Copy', 1500);
+            };
+          }
+
+          const ttsBtn = div.querySelector('.tts-btn');
+          if (ttsBtn) {
+            ttsBtn.onclick = async () => {
+              ttsBtn.textContent = '⏳ Loading...';
+              try {
+                const res = await fetch(`${WORKER_URL}/tts`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ text: msg.content })
+                });
+                if (!res.ok) throw new Error('TTS failed');
+                const blob = await res.blob();
+                const audio = new Audio(URL.createObjectURL(blob));
+                audio.play();
+                ttsBtn.textContent = '🔊 Playing...';
+                audio.onended = () => ttsBtn.textContent = '🔊 Listen';
+              } catch {
+                ttsBtn.textContent = '❌ Error';
+                setTimeout(() => ttsBtn.textContent = '🔊 Listen', 2000);
+              }
+            };
+          }
         }
         chatBox.appendChild(div);
       });
@@ -435,7 +558,11 @@
         const res = await fetch(`${WORKER_URL}/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: modelSelect.value, messages: apiMessages })
+          body: JSON.stringify({ 
+            model: modelSelect.value, 
+            messages: apiMessages,
+            temperature: Number(userSettings.temperature)
+          })
         });
         const data = await res.json();
         chat.messages[chat.messages.length - 1].content = data.choices?.[0]?.message?.content || data.error?.message || data.error || 'Error response.';
@@ -461,6 +588,7 @@
       chatForm.addEventListener('submit', handleSend);
       newChatBtn.addEventListener('click', createNewChat);
       attachBtn.addEventListener('click', () => fileInput.click());
+      
       fileInput.addEventListener('change', async (e) => {
         for (const file of e.target.files) {
           if (file.type.startsWith('image/')) {
@@ -488,17 +616,45 @@
       });
       document.getElementById('toggle-sidebar-btn').onclick = () => document.getElementById('sidebar').classList.toggle('collapsed');
 
+      // Settings Modal Events
+      openSettingsBtn.onclick = () => settingsOverlay.classList.remove('hidden');
+      closeSettingsBtn.onclick = () => settingsOverlay.classList.add('hidden');
+      saveSettingsBtn.onclick = () => {
+        userSettings.theme = themeSelect.value;
+        userSettings.temperature = tempSelect.value;
+        localStorage.setItem('agenda_ai_settings', JSON.stringify(userSettings));
+        applyTheme(userSettings.theme);
+        settingsOverlay.classList.add('hidden');
+      };
+
+      exportBtn.onclick = () => {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(chats, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", "agenda_ai_chats.json");
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+      };
+
+      clearAllBtn.onclick = () => {
+        if (confirm("Are you sure you want to delete all chat history?")) {
+          chats = [];
+          localStorage.removeItem('agenda_ai_chats');
+          createNewChat();
+          settingsOverlay.classList.add('hidden');
+        }
+      };
+
+      // Auth Events
       openAuthBtn.onclick = () => authOverlay.classList.remove('hidden');
       guestBtn.onclick = () => authOverlay.classList.add('hidden');
       githubLoginBtn.onclick = async () => {
         if (supabase) {
-          await supabase.auth.signInWithOAuth({
-            provider: 'github',
-            options: { redirectTo: window.location.href }
-          });
+          await supabase.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: window.location.href } });
         }
       };
-      document.getElementById('logout-btn').onclick = async () => {
+      logoutBtn.onclick = async () => {
         if (supabase) await supabase.auth.signOut();
         currentUser = null;
         updateUserUI();
