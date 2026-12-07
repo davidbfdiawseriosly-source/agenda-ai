@@ -602,18 +602,27 @@ When the user asks to create code or files (like html, js, md, txt, json, python
       await requestAIResponse(chat);
     }
 
-    async function requestAIResponse(chat) {
+async function requestAIResponse(chat) {
       const apiMessages = [{ role: 'system', content: SYSTEM_PROMPT }];
       
-      chat.messages.forEach(m => {
+      const totalMessages = chat.messages.length;
+      chat.messages.forEach((m, idx) => {
         let textContent = m.content;
         const images = [];
+        
+        // Only allow image attachments on the very last user message to prevent hitting token/image limits
+        const isLatest = idx === totalMessages - 1;
+        
         if (m.attachments) {
           m.attachments.forEach(att => {
-            if (att.type === 'text') textContent += `\n\n--- File: ${att.name} ---\n${att.content}`;
-            else if (att.type === 'image') images.push({ type: 'image_url', image_url: { url: att.dataUrl } });
+            if (att.type === 'text') {
+              textContent += `\n\n--- File: ${att.name} ---\n${att.content}`;
+            } else if (att.type === 'image' && isLatest) {
+              images.push({ type: 'image_url', image_url: { url: att.dataUrl } });
+            }
           });
         }
+
         if (images.length > 0) {
           apiMessages.push({ role: m.role, content: [{ type: 'text', text: textContent }, ...images] });
         } else {
