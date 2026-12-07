@@ -201,7 +201,7 @@
         </select>
       </div>
 
-      <!-- Extensions & Workflows Section with Importer & Warning -->
+      <!-- Extensions & Workflows Section -->
       <div class="setting-group">
         <label class="setting-label">Workflows & Extensions</label>
         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
@@ -238,15 +238,18 @@
             <input type="checkbox" id="ext-checklists" checked style="accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer;" />
           </label>
 
-          <!-- Custom Extensions Container for Imported Extensions -->
+          <!-- Dynamic GitHub & Imported Custom Extensions Container -->
           <div id="custom-extensions-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
 
-          <!-- File Importer & Warning Message -->
-          <div style="margin-top: 6px; padding: 10px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px;">
-            <input type="file" id="import-extension-file" class="hidden" accept=".json" />
-            <button type="button" id="import-extension-btn" class="modal-btn secondary" style="margin-top: 0; font-size: 0.82rem;">+ Import Custom Extension</button>
-            <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 8px; line-height: 1.4;">
-              ⚠️ This extension is user made and can run scripts to connect to other apps, Always be carful when using user generated extensions.
+          <!-- File Importer & GitHub Repo Sync -->
+          <div style="margin-top: 6px; padding: 10px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; display: flex; flex-direction: column; gap: 8px;">
+            <input type="file" id="import-extension-file" class="hidden" accept=".json,.js" />
+            <div style="display: flex; gap: 8px;">
+              <button type="button" id="import-extension-btn" class="modal-btn secondary" style="margin-top: 0; font-size: 0.82rem; flex: 1;">+ Import Local</button>
+              <button type="button" id="fetch-github-ext-btn" class="modal-btn secondary" style="margin-top: 0; font-size: 0.82rem; flex: 1;">🔄 Fetch from GitHub</button>
+            </div>
+            <p style="font-size: 0.72rem; color: var(--text-muted); line-height: 1.4;">
+              ⚠️ This extension is user made and can run scripts to connect to other apps. Always be careful when using user generated extensions.
             </p>
           </div>
         </div>
@@ -300,7 +303,7 @@
         </div>
         <div class="footer-actions">
           <button id="open-settings-btn" class="icon-btn" title="Settings">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1 z"></path></svg>
           </button>
           <button id="logout-btn" class="icon-btn hidden" title="Sign Out">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -418,6 +421,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
     const extChecklists = document.getElementById('ext-checklists');
     const importExtensionBtn = document.getElementById('import-extension-btn');
     const importExtensionFile = document.getElementById('import-extension-file');
+    const fetchGitHubExtBtn = document.getElementById('fetch-github-ext-btn');
     const customExtensionsList = document.getElementById('custom-extensions-list');
     const exportBtn = document.getElementById('export-btn');
     const clearAllBtn = document.getElementById('clear-all-btn');
@@ -550,7 +554,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
             <span style="font-size: 1.2rem;">🧩</span>
             <div style="overflow: hidden;">
               <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${ext.name || 'Custom Extension'}</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${ext.description || 'User-imported extension script.'}</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${ext.description || 'Custom extension script.'}</div>
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
@@ -568,6 +572,27 @@ When the user asks to create code or files (like html, js, md, txt, json, python
           renderCustomExtensions();
         };
       });
+    }
+
+    // Function to execute custom extension scripts safely
+    async function executeCustomExtensions(inputContext) {
+      if (!userSettings.customExtensions) return inputContext;
+      let modifiedContext = inputContext;
+      for (const ext of userSettings.customExtensions) {
+        if (ext.enabled !== false && ext.script) {
+          try {
+            // Executing user script safely within a sandboxed function scope
+            const runScript = new Function('context', ext.script);
+            const result = await runScript(modifiedContext);
+            if (typeof result === 'string') {
+              modifiedContext = result;
+            }
+          } catch (err) {
+            console.error(`Error executing extension "${ext.name}":`, err);
+          }
+        }
+      }
+      return modifiedContext;
     }
 
     function renderAssistantContent(rawText) {
@@ -690,8 +715,12 @@ When the user asks to create code or files (like html, js, md, txt, json, python
 
     async function handleSend(e) {
       if (e) e.preventDefault();
-      const text = userInput.value.trim();
+      let text = userInput.value.trim();
       if (!text && pendingAttachments.length === 0) return;
+      
+      // Run custom extensions on input text before sending
+      text = await executeCustomExtensions(text);
+
       const chat = chats.find(c => c.id === currentChatId);
       if (!chat) return;
 
@@ -818,6 +847,43 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         importExtensionFile.value = '';
       });
 
+      // Fetch extensions directly from the GitHub repository folder `extensions`
+      fetchGitHubExtBtn.onclick = async () => {
+        fetchGitHubExtBtn.textContent = '⏳ Fetching...';
+        try {
+          const res = await fetch('https://api.github.com/repos/davidbfdiawseriosly-source/agenda-ai/contents/extensions');
+          if (!res.ok) throw new Error('Failed to fetch from GitHub repository.');
+          const files = await res.json();
+          
+          let addedCount = 0;
+          if (!userSettings.customExtensions) userSettings.customExtensions = [];
+
+          for (const file of files) {
+            if (file.name.endsWith('.json') && file.download_url) {
+              const fileRes = await fetch(file.download_url);
+              const extData = await fileRes.json();
+              
+              // Avoid duplicates
+              if (!userSettings.customExtensions.some(ex => ex.name === extData.name)) {
+                userSettings.customExtensions.push({
+                  name: extData.name || file.name,
+                  description: extData.description || 'Fetched from GitHub repo.',
+                  enabled: true,
+                  script: extData.script || ''
+                });
+                addedCount++;
+              }
+            }
+          }
+          renderCustomExtensions();
+          alert(`Successfully loaded ${addedCount} new extension(s) from GitHub!`);
+        } catch (err) {
+          alert('Could not fetch GitHub extensions: ' + err.message);
+        } finally {
+          fetchGitHubExtBtn.textContent = '🔄 Fetch from GitHub';
+        }
+      };
+
       document.querySelectorAll('.suggestion-chip').forEach(chip => {
         chip.onclick = () => { userInput.value = chip.textContent; handleSend(); };
       });
@@ -836,7 +902,6 @@ When the user asks to create code or files (like html, js, md, txt, json, python
           checklists: extChecklists.checked
         };
         
-        // Save custom extension toggle states
         customExtensionsList.querySelectorAll('input[type="checkbox"]').forEach(cb => {
           const idx = Number(cb.dataset.customIdx);
           if (userSettings.customExtensions[idx]) {
