@@ -133,7 +133,7 @@
 
     /* Modals */
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-    .modal-card { background: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 28px; width: 420px; max-width: 90vw; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    .modal-card { background: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 28px; width: 440px; max-width: 90vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
     .modal-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
     .modal-subtitle { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px; }
     .setting-group { margin-bottom: 16px; }
@@ -199,6 +199,25 @@
           <option value="0.7" selected>Balanced (0.7)</option>
           <option value="1.0">Creative & Expressive (1.0)</option>
         </select>
+      </div>
+
+      <!-- Built-in Workflows Section -->
+      <div class="setting-group">
+        <label class="setting-label">Built-in Workflows</label>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
+          <label style="display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; color: var(--text-main); background: var(--card-bg); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;">
+            <span>🌐 Live Web Research</span>
+            <input type="checkbox" id="workflow-web-search" checked style="accent-color: var(--accent); width: 16px; height: 16px;" />
+          </label>
+          <label style="display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; color: var(--text-main); background: var(--card-bg); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;">
+            <span>📄 File Card Generator</span>
+            <input type="checkbox" id="workflow-file-cards" checked style="accent-color: var(--accent); width: 16px; height: 16px;" />
+          </label>
+          <label style="display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; color: var(--text-main); background: var(--card-bg); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;">
+            <span>📋 Interactive Checklists</span>
+            <input type="checkbox" id="workflow-checklists" checked style="accent-color: var(--accent); width: 16px; height: 16px;" />
+          </label>
+        </div>
       </div>
 
       <div class="setting-group">
@@ -274,7 +293,7 @@
             <button type="button" id="attach-btn" class="pill-icon-btn" title="Attach File or Image">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
             </button>
-            <input type="text" id="user-input" placeholder="Message Agenda AI (Ask to search web or create files)..." autocomplete="off" />
+            <input type="text" id="user-input" placeholder="Message Agenda AI..." autocomplete="off" />
             <button type="button" id="mic-btn" class="pill-icon-btn" title="Voice Input">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
             </button>
@@ -307,7 +326,12 @@
       theme: "dark",
       temperature: 0.7,
       ttsModel: "canopylabs/orpheus-v1-english",
-      ttsVoice: "troy"
+      ttsVoice: "troy",
+      workflows: {
+        webSearch: true,
+        fileCards: true,
+        checklists: true
+      }
     }));
 
     const GREETINGS = [
@@ -316,7 +340,7 @@
       "Welcome back! Need web research, scheduling, or file generation?"
     ];
 
-   const SYSTEM_PROMPT = `You are Agenda AI, an advanced assistant with web search and file creation capabilities. 
+    const SYSTEM_PROMPT = `You are Agenda AI, an advanced assistant with web search and file creation capabilities. 
 
 CRITICAL RULE FOR CHECKLISTS: When the user asks for a schedule, routine, or checklist, you MUST ALWAYS output the interactive agenda widget using this exact format:
 \`\`\`agenda
@@ -330,7 +354,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
 \`\`\`html:index.html
 <!DOCTYPE html>...
 \`\`\``;
-  
+
     const chatBox = document.getElementById('chat-box');
     const chatForm = document.getElementById('chat-form');
     const userInput = document.getElementById('user-input');
@@ -356,6 +380,9 @@ When the user asks to create code or files (like html, js, md, txt, json, python
     const tempSelect = document.getElementById('temp-select');
     const ttsModelSelect = document.getElementById('tts-model-select');
     const ttsVoiceSelect = document.getElementById('tts-voice-select');
+    const workflowWebSearch = document.getElementById('workflow-web-search');
+    const workflowFileCards = document.getElementById('workflow-file-cards');
+    const workflowChecklists = document.getElementById('workflow-checklists');
     const exportBtn = document.getElementById('export-btn');
     const clearAllBtn = document.getElementById('clear-all-btn');
 
@@ -365,6 +392,12 @@ When the user asks to create code or files (like html, js, md, txt, json, python
       themeSelect.value = userSettings.theme;
       ttsModelSelect.value = userSettings.ttsModel || "canopylabs/orpheus-v1-english";
       ttsVoiceSelect.value = userSettings.ttsVoice || "troy";
+      
+      if (userSettings.workflows) {
+        workflowWebSearch.checked = userSettings.workflows.webSearch ?? true;
+        workflowFileCards.checked = userSettings.workflows.fileCards ?? true;
+        workflowChecklists.checked = userSettings.workflows.checklists ?? true;
+      }
 
       if (supabase) {
         try {
@@ -473,34 +506,42 @@ When the user asks to create code or files (like html, js, md, txt, json, python
     }
 
     function renderAssistantContent(rawText) {
-      const agendaRegex = /```agenda\s*([\s\S]*?)```/g;
-      let html = rawText.replace(agendaRegex, (_match, jsonStr) => {
-        try {
-          const parsed = JSON.parse(jsonStr.trim());
-          const tasksHtml = (parsed.tasks || []).map((task) => `
-            <label class="agenda-task-row"><input type="checkbox" /><span>${task}</span></label>
-          `).join('');
-          return `<div class="agenda-card"><div class="agenda-card-title">📋 ${parsed.title || 'Agenda'}</div>${tasksHtml}</div>`;
-        } catch { return ''; }
-      });
+      let html = rawText;
 
-      const fileCodeRegex = /```([a-z0-9_-]+):([^\n]+)\s*([\s\S]*?)```/g;
-      html = html.replace(fileCodeRegex, (_match, lang, filename, codeContent) => {
-        const trimmedCode = codeContent.trim();
-        const dataUri = `data:text/plain;charset=utf-8,${encodeURIComponent(trimmedCode)}`;
-        return `
-          <div class="download-file-card">
-            <div class="download-file-info">
-              <div class="download-file-icon">📄</div>
-              <div class="download-file-meta">
-                <span class="download-file-name">${filename.trim()}</span>
-                <span class="download-file-type">${lang.toUpperCase()} File</span>
+      // 1. Render Agenda Checklists (if workflow enabled)
+      if (userSettings.workflows?.checklists !== false) {
+        const agendaRegex = /```agenda\s*([\s\S]*?)```/g;
+        html = html.replace(agendaRegex, (_match, jsonStr) => {
+          try {
+            const parsed = JSON.parse(jsonStr.trim());
+            const tasksHtml = (parsed.tasks || []).map((task) => `
+              <label class="agenda-task-row"><input type="checkbox" /><span>${task}</span></label>
+            `).join('');
+            return `<div class="agenda-card"><div class="agenda-card-title">📋 ${parsed.title || 'Agenda'}</div>${tasksHtml}</div>`;
+          } catch { return ''; }
+        });
+      }
+
+      // 2. Render Downloadable File Cards (if workflow enabled)
+      if (userSettings.workflows?.fileCards !== false) {
+        const fileCodeRegex = /```([a-z0-9_-]+):([^\n]+)\s*([\s\S]*?)```/g;
+        html = html.replace(fileCodeRegex, (_match, lang, filename, codeContent) => {
+          const trimmedCode = codeContent.trim();
+          const dataUri = `data:text/plain;charset=utf-8,${encodeURIComponent(trimmedCode)}`;
+          return `
+            <div class="download-file-card">
+              <div class="download-file-info">
+                <div class="download-file-icon">📄</div>
+                <div class="download-file-meta">
+                  <span class="download-file-name">${filename.trim()}</span>
+                  <span class="download-file-type">${lang.toUpperCase()} File</span>
+                </div>
               </div>
+              <a href="${dataUri}" download="${filename.trim()}" class="download-btn">Download</a>
             </div>
-            <a href="${dataUri}" download="${filename.trim()}" class="download-btn">Download</a>
-          </div>
-        `;
-      });
+          `;
+        });
+      }
 
       return marked.parse(html);
     }
@@ -602,24 +643,19 @@ When the user asks to create code or files (like html, js, md, txt, json, python
       await requestAIResponse(chat);
     }
 
-async function requestAIResponse(chat) {
+    async function requestAIResponse(chat) {
       const apiMessages = [{ role: 'system', content: SYSTEM_PROMPT }];
       
       const totalMessages = chat.messages.length;
       chat.messages.forEach((m, idx) => {
         let textContent = m.content;
         const images = [];
-        
-        // Only allow image attachments on the very last user message to prevent hitting token/image limits
         const isLatest = idx === totalMessages - 1;
         
         if (m.attachments) {
           m.attachments.forEach(att => {
-            if (att.type === 'text') {
-              textContent += `\n\n--- File: ${att.name} ---\n${att.content}`;
-            } else if (att.type === 'image' && isLatest) {
-              images.push({ type: 'image_url', image_url: { url: att.dataUrl } });
-            }
+            if (att.type === 'text') textContent += `\n\n--- File: ${att.name} ---\n${att.content}`;
+            else if (att.type === 'image' && isLatest) images.push({ type: 'image_url', image_url: { url: att.dataUrl } });
           });
         }
 
@@ -640,7 +676,8 @@ async function requestAIResponse(chat) {
           body: JSON.stringify({ 
             model: modelSelect.value, 
             messages: apiMessages,
-            temperature: Number(userSettings.temperature)
+            temperature: Number(userSettings.temperature),
+            webSearchEnabled: userSettings.workflows?.webSearch ?? true
           })
         });
         const data = await res.json();
@@ -703,9 +740,15 @@ async function requestAIResponse(chat) {
         userSettings.temperature = tempSelect.value;
         userSettings.ttsModel = ttsModelSelect.value;
         userSettings.ttsVoice = ttsVoiceSelect.value;
+        userSettings.workflows = {
+          webSearch: workflowWebSearch.checked,
+          fileCards: workflowFileCards.checked,
+          checklists: workflowChecklists.checked
+        };
         localStorage.setItem('agenda_ai_settings', JSON.stringify(userSettings));
         applyTheme(userSettings.theme);
         settingsOverlay.classList.add('hidden');
+        renderMessages();
       };
 
       exportBtn.onclick = () => {
