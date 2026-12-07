@@ -324,7 +324,7 @@
         <div class="input-stack">
           <div id="attachment-preview" class="attachment-preview hidden"></div>
           <form id="chat-form" class="prompt-pill">
-            <input type="file" id="file-input" class="hidden" multiple accept="image/*,.txt,.md,.js,.py,.html,.css,.json,.csv" />
+            <input type="file" id="file-input" class="hidden" multiple accept="image/*,.txt,.md,.js,.py,.html,.css,.json,.csv,.ag.ext" />
             <button type="button" id="attach-btn" class="pill-icon-btn" title="Attach File or Image">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
             </button>
@@ -800,26 +800,46 @@ When the user asks to create code or files (like html, js, md, txt, json, python
       newChatBtn.addEventListener('click', createNewChat);
       attachBtn.addEventListener('click', () => fileInput.click());
       
-      fileInput.addEventListener('change', async (e) => {
-        for (const file of e.target.files) {
-          if (file.type.startsWith('image/')) {
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              pendingAttachments.push({ type: 'image', name: file.name, dataUrl: ev.target.result });
-              renderAttachments();
-            };
-            reader.readAsDataURL(file);
-            modelSelect.value = 'qwen/qwen3.8-27b';
-          } else {
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              pendingAttachments.push({ type: 'text', name: file.name, content: ev.target.result.slice(0, 15000) });
-              renderAttachments();
-            };
-            reader.readAsText(file);
-          }
+fileInput.addEventListener('change', async (e) => {
+  for (const file of e.target.files) {
+    const reader = new FileReader();
+    
+    if (file.name.endsWith('.ag.ext') || file.name.endsWith('.json')) {
+      reader.onload = (ev) => {
+        try {
+          // Parse as structured extension/workflow data
+          const extData = JSON.parse(ev.target.result);
+          if (!userSettings.customExtensions) userSettings.customExtensions = [];
+          userSettings.customExtensions.push({
+            name: extData.name || file.name,
+            description: extData.description || 'Imported .ag.ext workflow.',
+            enabled: true,
+            script: extData.script || ''
+          });
+          renderCustomExtensions();
+          alert('Custom .ag.ext extension loaded successfully!');
+        } catch {
+          alert('Invalid .ag.ext file format.');
         }
-        fileInput.value = '';
+      };
+      reader.readAsText(file);
+    } else if (file.type.startsWith('image/')) {
+      reader.onload = (ev) => {
+        pendingAttachments.push({ type: 'image', name: file.name, dataUrl: ev.target.result });
+        renderAttachments();
+      };
+      reader.readAsDataURL(file);
+      modelSelect.value = 'qwen/qwen3.8-27b';
+    } else {
+      reader.onload = (ev) => {
+        pendingAttachments.push({ type: 'text', name: file.name, content: ev.target.result.slice(0, 15000) });
+        renderAttachments();
+      };
+      reader.readAsText(file);
+    }
+  }
+  fileInput.value = '';
+});
       });
 
       importExtensionBtn.onclick = () => importExtensionFile.click();
