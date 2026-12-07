@@ -6,7 +6,6 @@
   <title>Agenda AI</title>
   <link rel="icon" type="image/png" href="favicon.png" />
   <style>
-    /* Theme Variables */
     :root[data-theme="dark"] {
       --bg-main: #0c0c0e;
       --sidebar-bg: #121216;
@@ -122,7 +121,7 @@
     .agenda-task-row input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
     .agenda-task-row.done span { text-decoration: line-through; color: var(--text-muted); }
 
-    /* Modals (Auth & Settings) */
+    /* Modals */
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; }
     .modal-card { background: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 28px; width: 420px; max-width: 90vw; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
     .modal-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
@@ -164,7 +163,31 @@
       </div>
 
       <div class="setting-group">
-        <label class="setting-label">Default Assistant Creativity (Temperature)</label>
+        <label class="setting-label">Text-to-Speech (TTS) Model</label>
+        <select id="tts-model-select" class="setting-select">
+          <option value="canopylabs/orpheus-v1-english">Orpheus V1 English (Expressive)</option>
+          <option value="canopylabs/orpheus-arabic-saudi">Orpheus Arabic Saudi</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <label class="setting-label">TTS Voice Persona</label>
+        <select id="tts-voice-select" class="setting-select">
+          <option value="troy">Troy (Male - English)</option>
+          <option value="austin">Austin (Male - English)</option>
+          <option value="daniel">Daniel (Male - English)</option>
+          <option value="autumn">Autumn (Female - English)</option>
+          <option value="diana">Diana (Female - English)</option>
+          <option value="hannah">Hannah (Female - English)</option>
+          <option value="fahad">Fahad (Male - Arabic)</option>
+          <option value="sultan">Sultan (Male - Arabic)</option>
+          <option value="lulwa">Lulwa (Female - Arabic)</option>
+          <option value="noura">Noura (Female - Arabic)</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <label class="setting-label">Assistant Creativity (Temperature)</label>
         <select id="temp-select" class="setting-select">
           <option value="0.3">Precise & Focused (0.3)</option>
           <option value="0.7" selected>Balanced (0.7)</option>
@@ -275,7 +298,12 @@
     let pendingAttachments = [];
 
     // Settings State
-    let userSettings = JSON.parse(localStorage.getItem('agenda_ai_settings') || '{"theme": "dark", "temperature": 0.7}');
+    let userSettings = JSON.parse(localStorage.getItem('agenda_ai_settings') || JSON.stringify({
+      theme: "dark",
+      temperature: 0.7,
+      ttsModel: "canopylabs/orpheus-v1-english",
+      ttsVoice: "troy"
+    }));
 
     const GREETINGS = [
       "Hey! What's on your agenda today?",
@@ -315,6 +343,8 @@
     const saveSettingsBtn = document.getElementById('save-settings-btn');
     const themeSelect = document.getElementById('theme-select');
     const tempSelect = document.getElementById('temp-select');
+    const ttsModelSelect = document.getElementById('tts-model-select');
+    const ttsVoiceSelect = document.getElementById('tts-voice-select');
     const exportBtn = document.getElementById('export-btn');
     const clearAllBtn = document.getElementById('clear-all-btn');
 
@@ -322,6 +352,8 @@
       applyTheme(userSettings.theme);
       tempSelect.value = userSettings.temperature;
       themeSelect.value = userSettings.theme;
+      ttsModelSelect.value = userSettings.ttsModel || "canopylabs/orpheus-v1-english";
+      ttsVoiceSelect.value = userSettings.ttsVoice || "troy";
 
       if (supabase) {
         try {
@@ -496,7 +528,11 @@
                 const res = await fetch(`${WORKER_URL}/tts`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ text: msg.content })
+                  body: JSON.stringify({ 
+                    text: msg.content,
+                    model: userSettings.ttsModel || "canopylabs/orpheus-v1-english",
+                    voice: userSettings.ttsVoice || "troy"
+                  })
                 });
                 if (!res.ok) throw new Error('TTS failed');
                 const blob = await res.blob();
@@ -622,6 +658,8 @@
       saveSettingsBtn.onclick = () => {
         userSettings.theme = themeSelect.value;
         userSettings.temperature = tempSelect.value;
+        userSettings.ttsModel = ttsModelSelect.value;
+        userSettings.ttsVoice = ttsVoiceSelect.value;
         localStorage.setItem('agenda_ai_settings', JSON.stringify(userSettings));
         applyTheme(userSettings.theme);
         settingsOverlay.classList.add('hidden');
