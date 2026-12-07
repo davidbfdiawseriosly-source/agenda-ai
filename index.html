@@ -12,7 +12,8 @@
   <div id="auth-overlay" class="auth-overlay hidden">
     <div class="auth-card">
       <div class="auth-logo">
-        <svg viewBox="0 0 100 100" xmlns="http://w3.org">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
+          <rect width="100" height="100" rx="20" fill="black" />
           <polygon points="50,12 15,82 32,82 50,45" fill="#ffffff" />
           <polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff" />
         </svg>
@@ -106,12 +107,19 @@
         </svg>
       </button>
       <div class="logo-icon">
-        <svg viewBox="0 0 100 100" xmlns="http://w3.org">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
           <polygon points="50,12 15,82 32,82 50,45" fill="#ffffff" />
           <polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff" />
         </svg>
       </div>
       <span class="brand-name">Agenda AI</span>
+
+      <!-- AI Model Switcher -->
+      <select id="model-select" class="model-select" title="Switch AI Model">
+        <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Smart)</option>
+        <option value="llama-3.1-8b-instant">Llama 3.1 8B (Fast)</option>
+        <option value="meta-llama/llama-4-scout-17b-16e-instruct">Llama 4 Scout (Vision)</option>
+      </select>
     </div>
 
     <div class="header-right">
@@ -159,27 +167,55 @@
       <div id="chat-box" class="chat-box"></div>
 
       <div id="suggestions" class="suggestions">
+        <button class="suggestion-chip">Make a homework checklist for tonight</button>
         <button class="suggestion-chip">Write a short story about space</button>
-        <button class="suggestion-chip">Help me plan my homework</button>
         <button class="suggestion-chip">Tell me a funny joke</button>
         <button class="suggestion-chip">Explain how AI works simply</button>
       </div>
 
       <div class="input-wrapper">
-        <form id="chat-form" class="prompt-pill">
-          <input
-            type="text"
-            id="user-input"
-            placeholder="Message Agenda AI..."
-            autocomplete="off"
-          />
-          <button type="submit" id="send-btn" class="send-btn" title="Send">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="19" x2="12" y2="5"></line>
-              <polyline points="5 12 12 5 19 12"></polyline>
-            </svg>
-          </button>
-        </form>
+        <div class="input-stack">
+          <!-- Attached File / Image Cards Preview -->
+          <div id="attachment-preview" class="attachment-preview hidden"></div>
+
+          <form id="chat-form" class="prompt-pill">
+            <input
+              type="file"
+              id="file-input"
+              class="hidden"
+              multiple
+              accept="image/*,.txt,.md,.js,.py,.html,.css,.json,.csv"
+            />
+            <button type="button" id="attach-btn" class="pill-icon-btn" title="Attach File or Image">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+              </svg>
+            </button>
+
+            <input
+              type="text"
+              id="user-input"
+              placeholder="Message Agenda AI..."
+              autocomplete="off"
+            />
+
+            <button type="button" id="mic-btn" class="pill-icon-btn" title="Voice Input">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </button>
+
+            <button type="submit" id="send-btn" class="send-btn" title="Send">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="5 12 12 5 19 12"></polyline>
+              </svg>
+            </button>
+          </form>
+        </div>
       </div>
     </main>
   </div>
