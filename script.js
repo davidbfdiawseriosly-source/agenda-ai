@@ -1,539 +1,583 @@
-const { createClient } = await import("https://" + "esm.sh/@supabase/supabase-js@2");
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-const SUPABASE_URL = "https://" + "iuzqudljgvpbvhpxlues" + ".supabase.co";
-const SUPABASE_KEY = "sb_publishable_5C_iNuVgubQbr-5DOkIvkQ_3a-Qjvqs";
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL = 'https://iuzqudljgvpbvhpxlues.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const WORKER_URL = 'https://divine-feather-5b8b.davidbfdiawseriosly.workers.dev';
 
-const WORKER_URL = "https://" + "divine-feather-5b8b.davidbfdiawseriosly.workers.dev/";
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const chatBox = document.getElementById("chat-box");
-const chatForm = document.getElementById("chat-form");
-const userInput = document.getElementById("user-input");
-const sendBtn = document.getElementById("send-btn");
-const historyList = document.getElementById("history-list");
-const newChatBtn = document.getElementById("new-chat-btn");
-const sidebar = document.getElementById("sidebar");
-const toggleSidebarBtn = document.getElementById("toggle-sidebar-btn");
-const suggestionsEl = document.getElementById("suggestions");
-
-const authOverlay = document.getElementById("auth-overlay");
-const authTitle = document.getElementById("auth-title");
-const authSubtitle = document.getElementById("auth-subtitle");
-const tabSignin = document.getElementById("tab-signin");
-const tabSignup = document.getElementById("tab-signup");
-const nameField = document.getElementById("name-field");
-const authName = document.getElementById("auth-name");
-const authEmail = document.getElementById("auth-email");
-const authPassword = document.getElementById("auth-password");
-const authError = document.getElementById("auth-error");
-const authSubmit = document.getElementById("auth-submit");
-const authForm = document.getElementById("auth-form");
-const guestBtn = document.getElementById("guest-btn");
-const openAuthBtn = document.getElementById("open-auth-btn");
-const logoutBtn = document.getElementById("logout-btn");
-const userAvatar = document.getElementById("user-avatar");
-const userDisplayName = document.getElementById("user-display-name");
-const userPlan = document.getElementById("user-plan");
-const githubLoginBtn = document.getElementById("github-login-btn");
-
-// Settings DOM Elements
-const settingsOverlay = document.getElementById("settings-overlay");
-const openSettingsBtn = document.getElementById("open-settings-btn");
-const closeSettingsBtn = document.getElementById("close-settings-btn");
-const ttsAutoplayToggle = document.getElementById("tts-autoplay-toggle");
-const ttsVoiceSelect = document.getElementById("tts-voice-select");
-const testTtsBtn = document.getElementById("test-tts-btn");
-
-const LOGO_SVG = `
-  <div class="ai-avatar">
-    <svg viewBox="0 0 100 100" xmlns="http://w3.org">
-      <polygon points="50,12 15,82 32,82 50,45" fill="#ffffff" />
-      <polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff" />
-    </svg>
-  </div>
-`;
-
-let isSignupMode = false;
+// State
 let currentUser = null;
-let chats = new Array();
+let chats = [];
 let currentChatId = null;
+let pendingAttachments = [];
+let authMode = 'signin';
 
-// Load saved TTS settings
-let ttsAutoplay = localStorage.getItem("agenda_tts_autoplay") === "true";
-let ttsVoice = localStorage.getItem("agenda_tts_voice") || "troy";
-ttsAutoplayToggle.checked = ttsAutoplay;
-ttsVoiceSelect.value = ttsVoice;
-let currentAudio = null;
+const GREETINGS = [
+  "Hey! What's on your agenda today?",
+  "Ready to get things done? Ask me anything.",
+  "Welcome back! Need help planning, writing, or coding?",
+  "Hi there! Drop a file, ask a question, or let's build a checklist."
+];
 
-openSettingsBtn.addEventListener("click", () => settingsOverlay.classList.remove("hidden"));
-closeSettingsBtn.addEventListener("click", () => settingsOverlay.classList.add("hidden"));
+const SYSTEM_PROMPT = `You are Agenda AI, a helpful, friendly, and sharp AI assistant.
+When the user asks for a schedule, to-do list, study plan, or checklist, include an interactive checklist block using this exact format:
+\`\`\`agenda
+{
+  "title": "Checklist Title",
+  "tasks": ["First task", "Second task", "Third task"]
+}
+\`\`\``;
 
-ttsAutoplayToggle.addEventListener("change", (e) => {
-  ttsAutoplay = e.target.checked;
-  localStorage.setItem("agenda_tts_autoplay", ttsAutoplay);
-});
+// DOM Elements
+const chatBox = document.getElementById('chat-box');
+const chatForm = document.getElementById('chat-form');
+const userInput = document.getElementById('user-input');
+const historyList = document.getElementById('history-list');
+const newChatBtn = document.getElementById('new-chat-btn');
+const suggestionsEl = document.getElementById('suggestions');
+const modelSelect = document.getElementById('model-select');
 
-ttsVoiceSelect.addEventListener("change", (e) => {
-  ttsVoice = e.target.value;
-  localStorage.setItem("agenda_tts_voice", ttsVoice);
-});
+// Attachments & Mic
+const fileInput = document.getElementById('file-input');
+const attachBtn = document.getElementById('attach-btn');
+const attachmentPreview = document.getElementById('attachment-preview');
+const micBtn = document.getElementById('mic-btn');
 
-async function speakText(rawText) {
-  const cleanText = rawText
-    .replace(/```[\s\S]*?```/g, "Code snippet omitted.")
-    .replace(/[*#_`]/g, "")
-    .trim();
+// Auth & Settings Elements
+const authOverlay = document.getElementById('auth-overlay');
+const openAuthBtn = document.getElementById('open-auth-btn');
+const guestBtn = document.getElementById('guest-btn');
+const githubLoginBtn = document.getElementById('github-login-btn');
+const authForm = document.getElementById('auth-form');
+const tabSignin = document.getElementById('tab-signin');
+const tabSignup = document.getElementById('tab-signup');
+const nameField = document.getElementById('name-field');
+const authError = document.getElementById('auth-error');
+const logoutBtn = document.getElementById('logout-btn');
+const userDisplayName = document.getElementById('user-display-name');
+const userAvatar = document.getElementById('user-avatar');
+const userPlan = document.getElementById('user-plan');
 
-  if (!cleanText) return;
+const settingsOverlay = document.getElementById('settings-overlay');
+const openSettingsBtn = document.getElementById('open-settings-btn');
+const closeSettingsBtn = document.getElementById('close-settings-btn');
+const ttsAutoplayToggle = document.getElementById('tts-autoplay-toggle');
+const ttsVoiceSelect = document.getElementById('tts-voice-select');
+const testTtsBtn = document.getElementById('test-tts-btn');
 
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio = null;
-  }
+// --- Initialization ---
+async function init() {
+  const { data: { session } } = await supabase.auth.getSession();
+  currentUser = session?.user || null;
+  updateUserUI();
 
-  try {
-    const res = await fetch(WORKER_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "tts",
-        voice: ttsVoice,
-        text: cleanText.slice(0, 200),
-      }),
-    });
+  supabase.auth.onAuthStateChange((_event, session) => {
+    currentUser = session?.user || null;
+    updateUserUI();
+    if (session) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      authOverlay.classList.add('hidden');
+    }
+    loadChats();
+  });
 
-    if (!res.ok) throw new Error("TTS request failed");
-
-    const blob = await res.blob();
-    const audioUrl = URL.createObjectURL(blob);
-    currentAudio = new Audio(audioUrl);
-    await currentAudio.play();
-  } catch (err) {
-    console.error("TTS Playback Error:", err);
-  }
+  setupEvents();
+  setupSpeechRecognition();
+  await loadChats();
 }
 
-testTtsBtn.addEventListener("click", () => {
-  speakText("[cheerful] Hey! This is Agenda AI speaking with Groq Orpheus.");
-});
-
-function updateProfileUI() {
+function updateUserUI() {
   if (currentUser) {
-    const display = currentUser.user_metadata?.display_name || currentUser.email?.split("@").at(0) || "User";
-    userDisplayName.textContent = display;
-    userAvatar.textContent = display.charAt(0).toUpperCase();
-    userPlan.textContent = "Cloud Synced";
-    openAuthBtn.textContent = "Account";
+    const name = currentUser.user_metadata?.full_name || currentUser.user_metadata?.user_name || currentUser.email.split('@')[0];
+    userDisplayName.textContent = name;
+    userAvatar.textContent = name.charAt(0).toUpperCase();
+    userPlan.textContent = 'Cloud Synced';
+    openAuthBtn.classList.add('hidden');
   } else {
-    userDisplayName.textContent = "Guest";
-    userAvatar.textContent = "G";
-    userPlan.textContent = "Guest Session";
-    openAuthBtn.textContent = "Sign In";
+    userDisplayName.textContent = 'Guest';
+    userAvatar.textContent = 'G';
+    userPlan.textContent = 'Guest Session';
+    openAuthBtn.classList.remove('hidden');
   }
 }
 
-async function loadUserChats() {
+// --- File & Image Attachment Cards ---
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+async function handleFilesSelected(files) {
+  for (const file of files) {
+    if (file.type.startsWith('image/')) {
+      const dataUrl = await readFileAsDataURL(file);
+      pendingAttachments.push({
+        type: 'image',
+        name: file.name,
+        size: formatBytes(file.size),
+        dataUrl
+      });
+      // Automatically switch to Vision model if an image is attached
+      modelSelect.value = 'meta-llama/llama-4-scout-17b-16e-instruct';
+    } else {
+      const text = await readFileAsText(file);
+      pendingAttachments.push({
+        type: 'text',
+        name: file.name,
+        size: formatBytes(file.size),
+        content: text.slice(0, 15000)
+      });
+    }
+  }
+  renderAttachmentCards();
+}
+
+function readFileAsDataURL(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+function readFileAsText(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.readAsText(file);
+  });
+}
+
+function renderAttachmentCards() {
+  if (pendingAttachments.length === 0) {
+    attachmentPreview.classList.add('hidden');
+    attachmentPreview.innerHTML = '';
+    return;
+  }
+
+  attachmentPreview.classList.remove('hidden');
+  attachmentPreview.innerHTML = pendingAttachments.map((att, idx) => `
+    <div class="file-card">
+      ${att.type === 'image'
+        ? `<img src="${att.dataUrl}" alt="${att.name}" />`
+        : `<span>📄</span>`}
+      <div class="file-card-info">
+        <span class="file-card-name">${att.name}</span>
+        <span class="file-card-size">${att.size}</span>
+      </div>
+      <button type="button" class="file-card-remove" data-idx="${idx}">×</button>
+    </div>
+  `).join('');
+
+  attachmentPreview.querySelectorAll('.file-card-remove').forEach(btn => {
+    btn.onclick = () => {
+      pendingAttachments.splice(Number(btn.dataset.idx), 1);
+      renderAttachmentCards();
+    };
+  });
+}
+
+// --- Voice-to-Text (Mic Input) ---
+function setupSpeechRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    micBtn.style.display = 'none';
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+
+  micBtn.addEventListener('click', () => {
+    if (micBtn.classList.contains('recording')) {
+      recognition.stop();
+    } else {
+      recognition.start();
+      micBtn.classList.add('recording');
+    }
+  });
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    userInput.value = (userInput.value + ' ' + transcript).trim();
+  };
+
+  recognition.onend = () => micBtn.classList.remove('recording');
+  recognition.onerror = () => micBtn.classList.remove('recording');
+}
+
+// --- Storage (Supabase + LocalStorage) ---
+async function loadChats() {
   if (currentUser) {
     const { data, error } = await supabase
-      .from("chats")
-      .select("*")
-      .order("updated_at", { ascending: false });
-
-    if (!error && data && data.length > 0) {
-      chats = data;
-      currentChatId = chats.at(0).id;
-      renderSidebar();
-      renderMessages();
-      return;
-    }
-    chats = new Array();
-    await createNewChat();
+      .from('chats')
+      .select('*')
+      .order('updated_at', { ascending: false });
+    chats = !error && data ? data : [];
   } else {
-    const saved = localStorage.getItem("agenda_chats_guest");
-    chats = saved ? JSON.parse(saved) : new Array();
-    if (chats.length === 0) {
-      await createNewChat();
-    } else {
-      currentChatId = chats.at(0).id;
-      renderSidebar();
-      renderMessages();
-    }
-  }
-}
-
-async function saveChat(chat) {
-  if (currentUser) {
-    const { error } = await supabase.from("chats").upsert({
-      id: chat.id,
-      user_id: currentUser.id,
-      title: chat.title,
-      messages: chat.messages,
-      updated_at: Date.now()
-    });
-    if (error) {
-      console.error("Supabase Save Error:", error.message);
-    }
-  } else {
-    localStorage.setItem("agenda_chats_guest", JSON.stringify(chats));
-  }
-}
-
-function switchAuthTab(signup) {
-  isSignupMode = signup;
-  authError.textContent = "";
-  if (signup) {
-    tabSignup.classList.add("active");
-    tabSignin.classList.remove("active");
-    nameField.classList.remove("hidden");
-    authTitle.textContent = "Create your account";
-    authSubtitle.textContent = "Sync your Agenda AI chats across devices";
-    authSubmit.textContent = "Create Account";
-  } else {
-    tabSignin.classList.add("active");
-    tabSignup.classList.remove("active");
-    nameField.classList.add("hidden");
-    authTitle.textContent = "Welcome back";
-    authSubtitle.textContent = "Sign in to access your cloud chats";
-    authSubmit.textContent = "Sign In";
-  }
-}
-
-tabSignin.addEventListener("click", () => switchAuthTab(false));
-tabSignup.addEventListener("click", () => switchAuthTab(true));
-
-openAuthBtn.addEventListener("click", () => {
-  switchAuthTab(false);
-  authOverlay.classList.remove("hidden");
-});
-
-logoutBtn.addEventListener("click", async () => {
-  await supabase.auth.signOut();
-  currentUser = null;
-  updateProfileUI();
-  await loadUserChats();
-  switchAuthTab(false);
-  authOverlay.classList.remove("hidden");
-});
-
-guestBtn.addEventListener("click", () => {
-  authOverlay.classList.add("hidden");
-  userInput.focus();
-});
-
-githubLoginBtn.addEventListener("click", async () => {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'github',
-    options: { redirectTo: window.location.origin }
-  });
-  if (error) {
-    alert(error.message);
-  }
-});
-
-authForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const email = authEmail.value.trim();
-  const password = authPassword.value;
-  const displayName = authName.value.trim() || email.split("@").at(0);
-
-  authError.textContent = "";
-  authSubmit.disabled = true;
-  authSubmit.textContent = isSignupMode ? "Creating account..." : "Signing in...";
-
-  try {
-    if (isSignupMode) {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { display_name: displayName } }
-      });
-      if (error) throw error;
-      currentUser = data.user;
-    } else {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-      if (error) throw error;
-      currentUser = data.user;
-    }
-
-    authForm.reset();
-    authOverlay.classList.add("hidden");
-    updateProfileUI();
-    await loadUserChats();
-    userInput.focus();
-  } catch (err) {
-    authError.textContent = err.message;
-  }
-
-  authSubmit.disabled = false;
-  authSubmit.textContent = isSignupMode ? "Create Account" : "Sign In";
-});
-
-toggleSidebarBtn.addEventListener("click", () => {
-  sidebar.classList.toggle("collapsed");
-});
-
-async function createNewChat() {
-  const id = Date.now().toString();
-  const name = currentUser?.user_metadata?.display_name;
-  
-  const greetings = [
-    `What's on the agenda today, ${name || 'there'}?`,
-    `Hello again, ${name || 'there'}!`,
-    `Welcome back, ${name || 'there'}!`,
-    `Hi! How are you doing today?`,
-    `Cloudflare took so long to set up for Agenda T_T`,
-    `My dev says hi.`
-  ];
-  const randomGreeting = greetings[Math.floor(Math.random() * greetings.length)];
-
-  const newChat = {
-    id,
-    title: "New Chat",
-    messages: new Array(
-      { role: "system", content: "You are Agenda AI, a helpful, smart, and friendly assistant." },
-      { role: "assistant", content: randomGreeting }
-    )
-  };
-  chats.unshift(newChat);
-  currentChatId = id;
-  renderSidebar();
-  renderMessages();
-  await saveChat(newChat);
-}
-
-async function deleteChat(id, event) {
-  event.stopPropagation();
-  chats = chats.filter((c) => c.id !== id);
-  if (currentUser) {
-    await supabase.from("chats").delete().eq("id", id);
-  } else {
-    localStorage.setItem("agenda_chats_guest", JSON.stringify(chats));
+    chats = JSON.parse(localStorage.getItem('agenda_ai_chats') || '[]');
   }
 
   if (chats.length === 0) {
-    await createNewChat();
+    createNewChat();
   } else {
-    if (currentChatId === id) {
-      currentChatId = chats.at(0).id;
-    }
-    renderSidebar();
+    currentChatId = chats[0].id;
+    renderHistory();
     renderMessages();
   }
 }
 
-function renderSidebar() {
-  historyList.innerHTML = "";
-  chats.forEach((chat) => {
-    const li = document.createElement("li");
-    li.className = `history-item ${chat.id === currentChatId ? "active" : ""}`;
+async function saveChat(chat) {
+  chat.updated_at = new Date().toISOString();
+  if (currentUser) {
+    await supabase.from('chats').upsert({
+      id: chat.id,
+      user_id: currentUser.id,
+      title: chat.title,
+      messages: chat.messages,
+      updated_at: chat.updated_at
+    });
+  } else {
+    localStorage.setItem('agenda_ai_chats', JSON.stringify(chats));
+  }
+  renderHistory();
+}
 
-    const span = document.createElement("span");
-    span.className = "history-title";
-    span.textContent = chat.title;
+async function deleteChat(chatId, e) {
+  e.stopPropagation();
+  chats = chats.filter(c => c.id !== chatId);
 
-    const delBtn = document.createElement("button");
-    delBtn.className = "delete-chat-btn";
-    delBtn.textContent = "×";
-    delBtn.title = "Delete chat";
-    delBtn.onclick = (e) => deleteChat(chat.id, e);
+  if (currentUser) {
+    await supabase.from('chats').delete().eq('id', chatId);
+  } else {
+    localStorage.setItem('agenda_ai_chats', JSON.stringify(chats));
+  }
 
-    li.appendChild(span);
-    li.appendChild(delBtn);
-    li.onclick = () => {
+  if (chats.length === 0) {
+    createNewChat();
+  } else {
+    if (currentChatId === chatId) currentChatId = chats[0].id;
+    renderHistory();
+    renderMessages();
+  }
+}
+
+function createNewChat() {
+  const greeting = GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+  const newChat = {
+    id: crypto.randomUUID(),
+    title: 'New Chat',
+    messages: [{ role: 'assistant', content: greeting }],
+    updated_at: new Date().toISOString()
+  };
+  chats.unshift(newChat);
+  currentChatId = newChat.id;
+  saveChat(newChat);
+  renderMessages();
+}
+
+// --- Rendering Chat & Interactive Checklist Cards ---
+function renderHistory() {
+  historyList.innerHTML = '';
+  chats.forEach(chat => {
+    const li = document.createElement('li');
+    li.className = `history-item ${chat.id === currentChatId ? 'active' : ''}`;
+    li.innerHTML = `
+      <span class="history-title">${chat.title}</span>
+      <button class="delete-chat-btn" title="Delete chat">×</button>
+    `;
+    li.querySelector('.history-title').onclick = () => {
       currentChatId = chat.id;
-      renderSidebar();
+      renderHistory();
       renderMessages();
     };
+    li.querySelector('.delete-chat-btn').onclick = (e) => deleteChat(chat.id, e);
     historyList.appendChild(li);
   });
 }
 
-function enhanceCodeBlocks(container) {
-  container.querySelectorAll("pre").forEach((pre) => {
-    if (pre.parentElement.classList.contains("code-block-wrapper")) return;
-
-    const code = pre.querySelector("code");
-    const langClass = Array.from(code?.classList || []).find((c) => c.startsWith("language-"));
-    const lang = langClass ? langClass.replace("language-", "") : "code";
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "code-block-wrapper";
-
-    const header = document.createElement("div");
-    header.className = "code-block-header";
-    header.innerHTML = `<span>${lang}</span><button type="button" class="copy-code-btn">Copy</button>`;
-
-    const copyBtn = header.querySelector(".copy-code-btn");
-    copyBtn.addEventListener("click", () => {
-      navigator.clipboard.writeText(code ? code.innerText : pre.innerText);
-      copyBtn.textContent = "Copied!";
-      setTimeout(() => (copyBtn.textContent = "Copy"), 2000);
-    });
-
-    pre.parentNode.insertBefore(wrapper, pre);
-    wrapper.appendChild(header);
-    wrapper.appendChild(pre);
-  });
-}
-
-function appendMessageElement(role, text, isTyping = false) {
-  const row = document.createElement("div");
-  row.className = `message-row ${role}`;
-
-  if (role === "assistant") {
-    row.innerHTML = LOGO_SVG;
-  }
-
-  const contentContainer = document.createElement("div");
-  contentContainer.style.flex = "1";
-
-  const textDiv = document.createElement("div");
-  textDiv.className = "message-text";
-
-  if (isTyping) {
-    textDiv.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
-  } else {
-    if (role === "assistant") {
-      textDiv.innerHTML = marked.parse(text);
-      enhanceCodeBlocks(textDiv);
-    } else {
-      textDiv.textContent = text;
+function renderAssistantContent(rawText, chat, msgIndex) {
+  // Parse ```agenda { ... } ``` blocks into interactive checklist cards
+  const agendaRegex = /```agenda\s*([\s\S]*?)```/g;
+  let html = rawText.replace(agendaRegex, (_match, jsonStr) => {
+    try {
+      const parsed = JSON.parse(jsonStr.trim());
+      const checkedState = parsed.checked || [];
+      const tasksHtml = (parsed.tasks || []).map((task, tIdx) => {
+        const isDone = checkedState.includes(tIdx);
+        return `
+          <label class="agenda-task-row ${isDone ? 'done' : ''}" data-msg="${msgIndex}" data-task="${tIdx}">
+            <input type="checkbox" ${isDone ? 'checked' : ''} />
+            <span>${task}</span>
+          </label>
+        `;
+      }).join('');
+      return `<div class="agenda-card"><div class="agenda-card-title">📋 ${parsed.title || 'Agenda'}</div>${tasksHtml}</div>`;
+    } catch {
+      return '';
     }
-  }
+  });
 
-  contentContainer.appendChild(textDiv);
-
-  if (role === "assistant" && !isTyping && text) {
-    const playBtn = document.createElement("button");
-    playBtn.type = "button";
-    playBtn.className = "copy-code-btn";
-    playBtn.style.marginTop = "8px";
-    playBtn.innerHTML = "🔊 Listen";
-    playBtn.onclick = () => speakText(text);
-    contentContainer.appendChild(playBtn);
-  }
-
-  row.appendChild(contentContainer);
-  chatBox.appendChild(row);
-  chatBox.scrollTop = chatBox.scrollHeight;
-  return textDiv;
+  return marked.parse(html);
 }
 
 function renderMessages() {
-  chatBox.innerHTML = "";
-  const activeChat = chats.find((c) => c.id === currentChatId);
-  if (!activeChat) return;
+  const chat = chats.find(c => c.id === currentChatId);
+  if (!chat) return;
 
-  const visibleMessages = activeChat.messages.filter((m) => m.role !== "system");
-  visibleMessages.forEach((msg) => {
-    appendMessageElement(msg.role, msg.content);
+  suggestionsEl.classList.toggle('hidden', chat.messages.length > 1);
+  chatBox.innerHTML = '';
+
+  chat.messages.forEach((msg, idx) => {
+    const div = document.createElement('div');
+    div.className = `message ${msg.role}`;
+
+    let attachmentsHtml = '';
+    if (msg.attachments?.length) {
+      attachmentsHtml = `<div class="msg-attachments">` + msg.attachments.map(att =>
+        att.type === 'image'
+          ? `<img src="${att.dataUrl}" class="msg-image-preview" alt="${att.name}" />`
+          : `<div class="file-card"><span>📄</span><div class="file-card-info"><span class="file-card-name">${att.name}</span><span class="file-card-size">${att.size}</span></div></div>`
+      ).join('') + `</div>`;
+    }
+
+    const bodyHtml = msg.role === 'assistant'
+      ? renderAssistantContent(msg.content, chat, idx)
+      : `<p>${msg.content.replace(/</g, '&lt;')}</p>`;
+
+    div.innerHTML = `
+      ${attachmentsHtml}
+      <div class="message-content">${bodyHtml}</div>
+      ${msg.role === 'assistant' ? `
+        <div class="message-actions">
+          <button class="tts-action-btn listen-btn">🔊 Listen</button>
+          <button class="tts-action-btn copy-btn">📋 Copy</button>
+          ${idx === chat.messages.length - 1 && idx > 0 ? `<button class="tts-action-btn regen-btn">🔄 Regenerate</button>` : ''}
+        </div>
+      ` : ''}
+    `;
+
+    // Interactive checklist toggle persistence
+    div.querySelectorAll('.agenda-task-row input').forEach(checkbox => {
+      checkbox.addEventListener('change', (e) => {
+        const row = e.target.closest('.agenda-task-row');
+        row.classList.toggle('done', e.target.checked);
+      });
+    });
+
+    if (msg.role === 'assistant') {
+      div.querySelector('.listen-btn').onclick = () => playTTS(msg.content);
+      div.querySelector('.copy-btn').onclick = (e) => {
+        navigator.clipboard.writeText(msg.content);
+        e.target.textContent = '✓ Copied';
+        setTimeout(() => (e.target.textContent = '🔊 Copy'), 1500);
+      };
+      const regenBtn = div.querySelector('.regen-btn');
+      if (regenBtn) {
+        regenBtn.onclick = () => {
+          chat.messages.pop();
+          requestAIResponse(chat);
+        };
+      }
+    }
+
+    chatBox.appendChild(div);
   });
 
-  if (visibleMessages.length <= 1) {
-    suggestionsEl.classList.remove("hidden");
-  } else {
-    suggestionsEl.classList.add("hidden");
-  }
+  chatBox.scrollTop = chatBox.scrollHeight;
 }
 
-async function streamText(element, fullText) {
-  let currentText = "";
-  const words = fullText.split(" ");
-  for (let i = 0; i < words.length; i++) {
-    currentText += (i === 0 ? "" : " ") + words.at(i);
-    element.innerHTML = marked.parse(currentText);
-    chatBox.scrollTop = chatBox.scrollHeight;
-    await new Promise((r) => setTimeout(r, 18));
+// --- Messaging & AI API ---
+async function handleSend(e) {
+  if (e) e.preventDefault();
+  const text = userInput.value.trim();
+  if (!text && pendingAttachments.length === 0) return;
+
+  const chat = chats.find(c => c.id === currentChatId);
+  if (!chat) return;
+
+  if (chat.title === 'New Chat') {
+    chat.title = (text || pendingAttachments[0].name).slice(0, 28);
   }
-  enhanceCodeBlocks(element);
+
+  const attachmentsCopy = [...pendingAttachments];
+  pendingAttachments = [];
+  renderAttachmentCards();
+  userInput.value = '';
+
+  chat.messages.push({
+    role: 'user',
+    content: text || 'Analyze the attached file(s).',
+    attachments: attachmentsCopy
+  });
+
+  renderMessages();
+  await saveChat(chat);
+  await requestAIResponse(chat);
 }
 
-async function sendMessage(text) {
-  const activeChat = chats.find((c) => c.id === currentChatId);
-  if (!activeChat) return;
+async function requestAIResponse(chat) {
+  const apiMessages = [{ role: 'system', content: SYSTEM_PROMPT }];
 
-  suggestionsEl.classList.add("hidden");
+  chat.messages.forEach(m => {
+    let textContent = m.content;
+    const images = [];
 
-  if (activeChat.title === "New Chat") {
-    activeChat.title = text.slice(0, 26) + (text.length > 26 ? "..." : "");
-    renderSidebar();
-  }
+    if (m.attachments?.length) {
+      m.attachments.forEach(att => {
+        if (att.type === 'text') {
+          textContent += `\n\n--- File: ${att.name} ---\n${att.content}`;
+        } else if (att.type === 'image') {
+          images.push({ type: 'image_url', image_url: { url: att.dataUrl } });
+        }
+      });
+    }
 
-  activeChat.messages.push({ role: "user", content: text });
-  appendMessageElement("user", text);
-  await saveChat(activeChat);
+    if (images.length > 0) {
+      apiMessages.push({
+        role: m.role,
+        content: [{ type: 'text', text: textContent }, ...images]
+      });
+    } else {
+      apiMessages.push({ role: m.role, content: textContent });
+    }
+  });
 
-  userInput.value = "";
-  userInput.disabled = true;
-  sendBtn.disabled = true;
-
-  const aiTextEl = appendMessageElement("assistant", "", true);
+  chat.messages.push({ role: 'assistant', content: 'Thinking...' });
+  renderMessages();
 
   try {
-    const response = await fetch(WORKER_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    const res = await fetch(`${WORKER_URL}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        messages: activeChat.messages.slice(-12)
+        model: modelSelect.value,
+        messages: apiMessages
       })
     });
 
-    const data = await response.json();
-    if (!response.ok || data.error) {
-      throw new Error(data.error?.message || data.error || "Worker error");
-    }
+    const data = await res.json();
+    const reply = data.choices?.[0]?.message?.content || 'Sorry, something went wrong.';
+    chat.messages[chat.messages.length - 1].content = reply;
 
-    const reply = data.choices.at(0).message.content.trim();
-    await streamText(aiTextEl, reply);
-    
-    const contentContainer = aiTextEl.parentElement;
-    if (contentContainer) {
-      const playBtn = document.createElement("button");
-      playBtn.type = "button";
-      playBtn.className = "copy-code-btn";
-      playBtn.style.marginTop = "8px";
-      playBtn.innerHTML = "🔊 Listen";
-      playBtn.onclick = () => speakText(reply);
-      contentContainer.appendChild(playBtn);
-    }
+    renderMessages();
+    await saveChat(chat);
 
-    if (ttsAutoplay) {
-      speakText(reply);
+    if (ttsAutoplayToggle.checked) {
+      playTTS(reply);
     }
-    activeChat.messages.push({ role: "assistant", content: reply });
-    await saveChat(activeChat);
   } catch (err) {
-    aiTextEl.textContent = "Error: " + err.message;
-    console.error(err);
+    chat.messages[chat.messages.length - 1].content = 'Network error reaching Agenda AI.';
+    renderMessages();
   }
-
-  userInput.disabled = false;
-  sendBtn.disabled = false;
-  userInput.focus();
 }
 
-chatForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const text = userInput.value.trim();
-  if (text) sendMessage(text);
-});
+// --- Groq Orpheus TTS ---
+async function playTTS(text) {
+  const cleanText = text.replace(/```[\s\S]*?```/g, '').replace(/[#*_`]/g, '').trim();
+  if (!cleanText) return;
 
-document.querySelectorAll(".suggestion-chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    sendMessage(chip.textContent);
+  try {
+    const res = await fetch(`${WORKER_URL}/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: cleanText.slice(0, 1000),
+        voice: ttsVoiceSelect.value
+      })
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const audio = new Audio(URL.createObjectURL(blob));
+    audio.play();
+  } catch (err) {
+    console.error('TTS error:', err);
+  }
+}
+
+// --- Event Listeners ---
+function setupEvents() {
+  chatForm.addEventListener('submit', handleSend);
+  newChatBtn.addEventListener('click', createNewChat);
+
+  attachBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    handleFilesSelected(e.target.files);
+    fileInput.value = '';
   });
-});
 
-newChatBtn.addEventListener("click", createNewChat);
+  // Drag & drop files onto chat area
+  document.querySelector('.chat-area').addEventListener('dragover', (e) => e.preventDefault());
+  document.querySelector('.chat-area').addEventListener('drop', (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files?.length) handleFilesSelected(e.dataTransfer.files);
+  });
 
-// Boot up & check existing Supabase session
-const { data: { session } } = await supabase.auth.getSession();
-currentUser = session?.user || null;
-updateProfileUI();
-await loadUserChats();
-if (!currentUser) {
-  authOverlay.classList.remove("hidden");
+  document.querySelectorAll('.suggestion-chip').forEach(chip => {
+    chip.onclick = () => {
+      userInput.value = chip.textContent;
+      handleSend();
+    };
+  });
+
+  document.getElementById('toggle-sidebar-btn').onclick = () => {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  };
+
+  // Auth Events
+  openAuthBtn.onclick = () => authOverlay.classList.remove('hidden');
+  guestBtn.onclick = () => authOverlay.classList.add('hidden');
+
+  githubLoginBtn.onclick = async () => {
+    await supabase.auth.signInWithOAuth({
+      provider: 'github',
+      options: { redirectTo: 'https://davidbfdiawseriosly-source.github.io/agenda-ai/' }
+    });
+  };
+
+  tabSignin.onclick = () => {
+    authMode = 'signin';
+    tabSignin.classList.add('active');
+    tabSignup.classList.remove('active');
+    nameField.classList.add('hidden');
+  };
+
+  tabSignup.onclick = () => {
+    authMode = 'signup';
+    tabSignup.classList.add('active');
+    tabSignin.classList.remove('active');
+    nameField.classList.remove('hidden');
+  };
+
+  authForm.onsubmit = async (e) => {
+    e.preventDefault();
+    authError.textContent = '';
+    const email = document.getElementById('auth-email').value;
+    const password = document.getElementById('auth-password').value;
+    const name = document.getElementById('auth-name').value;
+
+    const { error } = authMode === 'signin'
+      ? await supabase.auth.signInWithPassword({ email, password })
+      : await supabase.auth.signUp({ email, password, options: { data: { full_name: name } } });
+
+    if (error) authError.textContent = error.message;
+    else authOverlay.classList.add('hidden');
+  };
+
+  logoutBtn.onclick = async () => {
+    await supabase.auth.signOut();
+    currentUser = null;
+    updateUserUI();
+    loadChats();
+  };
+
+  // Settings Events
+  openSettingsBtn.onclick = () => settingsOverlay.classList.remove('hidden');
+  closeSettingsBtn.onclick = () => settingsOverlay.classList.add('hidden');
+  testTtsBtn.onclick = () => playTTS('Hello! This is Agenda AI speaking.');
 }
+
+init();
