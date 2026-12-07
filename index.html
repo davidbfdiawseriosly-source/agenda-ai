@@ -1,190 +1,70 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Agenda AI</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='black'/><polygon points='50,12 15,82 32,82 50,45' fill='white'/><polygon points='50,12 85,82 38,82 46,66 64,66 50,36' fill='%232185ff'/></svg>" />
-  <link rel="stylesheet" href="style.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda AI</title>
+    <!-- Custom Tab Icon / Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📅</text></svg>">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Marked.js for Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Supabase Client Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <!-- Auth Overlay -->
-  <div id="auth-overlay" class="auth-overlay hidden">
-    <div class="auth-card">
-      <div class="auth-logo">
-        <svg viewBox="0 0 100 100" xmlns="http://w3.org">
-          <polygon points="50,12 15,82 32,82 50,45" fill="#ffffff" />
-          <polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff" />
-        </svg>
-      </div>
-      <h2 id="auth-title">Welcome to Agenda AI</h2>
-      <p id="auth-subtitle" class="auth-subtitle">Sign in to sync your chats across devices</p>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Agenda AI</h2>
+                <button id="new-chat-btn" class="primary-btn">+ New Chat</button>
+            </div>
+            <div class="chat-history-list" id="chat-history-list">
+                <!-- Dynamic chat history populates here -->
+            </div>
+            <div class="sidebar-footer">
+                <button id="auth-btn" class="secondary-btn">Sign in with GitHub</button>
+                <button id="settings-btn" class="secondary-btn">⚙️ Settings</button>
+            </div>
+        </aside>
 
-      <div style="margin-bottom: 18px;">
-        <button type="button" id="github-login-btn" class="auth-submit-btn" style="background: #242428; border: 1px solid #383840; display: flex; align-items: center; justify-content: center; gap: 10px;">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-          Sign in with GitHub
-        </button>
-        <div style="color: #666670; font-size: 0.82rem; margin-top: 12px;">or continue with email</div>
-      </div>
-
-      <div class="auth-tabs">
-        <button type="button" id="tab-signin" class="auth-tab active">Sign In</button>
-        <button type="button" id="tab-signup" class="auth-tab">Sign Up</button>
-      </div>
-
-      <form id="auth-form" class="auth-form">
-        <div id="name-field" class="input-group hidden">
-          <label for="auth-name">Display Name</label>
-          <input type="text" id="auth-name" placeholder="e.g. StupidStudios" autocomplete="off" />
-        </div>
-
-        <div class="input-group">
-          <label for="auth-email">Email</label>
-          <input type="email" id="auth-email" placeholder="you@example.com" required autocomplete="email" />
-        </div>
-
-        <div class="input-group">
-          <label for="auth-password">Password (min 6 chars)</label>
-          <input type="password" id="auth-password" placeholder="••••••••" minlength="6" required autocomplete="current-password" />
-        </div>
-
-        <p id="auth-error" class="auth-error"></p>
-
-        <button type="submit" id="auth-submit" class="auth-submit-btn">Sign In</button>
-      </form>
-
-      <button type="button" id="guest-btn" class="guest-btn">Continue as Guest</button>
-    </div>
-  </div>
-
-  <!-- Settings Modal -->
-  <div id="settings-overlay" class="auth-overlay hidden">
-    <div class="auth-card" style="text-align: left;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-        <h2 style="margin: 0;">Settings</h2>
-        <button type="button" id="close-settings-btn" class="icon-btn" style="font-size: 1.3rem;">×</button>
-      </div>
-      <p class="auth-subtitle" style="margin-bottom: 18px;">Customize Agenda AI voice & playback</p>
-
-      <div class="setting-row">
-        <div>
-          <div style="font-weight: 600; font-size: 0.95rem;">Autoplay TTS</div>
-          <div style="font-size: 0.8rem; color: #9a9aa2;">Automatically read AI responses out loud</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="tts-autoplay-toggle" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="input-group" style="margin-top: 16px;">
-        <label for="tts-voice-select">Groq Orpheus Voice</label>
-        <select id="tts-voice-select" class="settings-select">
-          <option value="troy">Troy (Default Male)</option>
-          <option value="austin">Austin (Expressive Male)</option>
-          <option value="daniel">Daniel (Calm Male)</option>
-          <option value="autumn">Autumn (Warm Female)</option>
-          <option value="diana">Diana (Clear Female)</option>
-          <option value="hannah">Hannah (Friendly Female)</option>
-        </select>
-      </div>
-
-      <button type="button" id="test-tts-btn" class="auth-submit-btn" style="margin-top: 18px; background: #282830;">
-        Test Voice
-      </button>
-    </div>
-  </div>
-
-  <header class="titlebar">
-    <div class="brand">
-      <button id="toggle-sidebar-btn" class="icon-btn" title="Toggle Sidebar">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <line x1="3" y1="12" x2="21" y2="12"></line>
-          <line x1="3" y1="18" x2="21" y2="18"></line>
-        </svg>
-      </button>
-      <div class="logo-icon">
-        <svg viewBox="0 0 100 100" xmlns="http://w3.org">
-          <polygon points="50,12 15,82 32,82 50,45" fill="#ffffff" />
-          <polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff" />
-        </svg>
-      </div>
-      <span class="brand-name">Agenda AI</span>
+        <!-- Main Chat Area -->
+        <main class="chat-main">
+            <div class="chat-header">
+                <h3 id="current-chat-title">New Conversation</h3>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <!-- Messages populate here -->
+            </div>
+            <div class="chat-input-container">
+                <textarea id="user-input" placeholder="Type your message here..." rows="1"></textarea>
+                <button id="send-btn" class="send-btn">➤</button>
+            </div>
+        </main>
     </div>
 
-    <div class="header-right">
-      <div class="status-pill">
-        <span class="status-dot"></span>
-        <span id="status" class="status-text">Online</span>
-      </div>
-      <button id="open-settings-btn" class="icon-btn" title="Settings">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-      </button>
-      <button id="open-auth-btn" class="header-auth-btn">Sign In</button>
-    </div>
-  </header>
-
-  <div class="workspace">
-    <aside id="sidebar" class="sidebar">
-      <button id="new-chat-btn" class="new-chat-btn">
-        <span>+</span> New Chat
-      </button>
-      <div class="history-label">Chat History</div>
-      <ul id="history-list" class="history-list"></ul>
-
-      <div class="sidebar-footer">
-        <div class="user-badge">
-          <div id="user-avatar" class="user-avatar">G</div>
-          <div class="user-meta">
-            <div id="user-display-name" class="user-name">Guest</div>
-            <div id="user-plan" class="user-plan">Guest Session</div>
-          </div>
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <h3>TTS & App Settings</h3>
+            <label>
+                <input type="checkbox" id="tts-autoplay-toggle"> Autoplay Text-to-Speech
+            </label>
+            <label>
+                Voice Selection:
+                <select id="tts-voice-select">
+                    <option value="canopylabs/orpheus-v1-english">Orpheus English</option>
+                </select>
+            </label>
+            <div class="modal-buttons">
+                <button id="close-settings-btn" class="primary-btn">Close</button>
+            </div>
         </div>
-        <button id="logout-btn" class="logout-btn" title="Sign Out">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
-        </button>
-      </div>
-    </aside>
+    </div>
 
-    <main class="chat-area">
-      <div id="chat-box" class="chat-box"></div>
-
-      <div id="suggestions" class="suggestions">
-        <button class="suggestion-chip">Write a short story about space</button>
-        <button class="suggestion-chip">Help me plan my homework</button>
-        <button class="suggestion-chip">Tell me a funny joke</button>
-        <button class="suggestion-chip">Explain how AI works simply</button>
-      </div>
-
-      <div class="input-wrapper">
-        <form id="chat-form" class="prompt-pill">
-          <input
-            type="text"
-            id="user-input"
-            placeholder="Message Agenda AI..."
-            autocomplete="off"
-          />
-          <button type="submit" id="send-btn" class="send-btn" title="Send">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="19" x2="12" y2="5"></line>
-              <polyline points="5 12 12 5 19 12"></polyline>
-            </svg>
-          </button>
-        </form>
-      </div>
-    </main>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script type="module" src="script.js"></script>
+    <!-- Main Logic Script -->
+    <script src="script.js"></script>
 </body>
 </html>
