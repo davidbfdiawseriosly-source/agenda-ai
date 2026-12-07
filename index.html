@@ -4,16 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agenda AI</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='black'/><polygon points='50,12 15,82 32,82 50,45' fill='white'/><polygon points='50,12 85,82 38,82 46,66 64,66 50,36' fill='%232185ff'/></svg>" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='black'/><polygon points='50,12 15,82 32,82 50,45' fill='white'/><polygon points='50,12 85,82 38,82 46,66 64,66 50,36' fill='%232185ff'/></svg>" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Auth Modal Overlay -->
+  <!-- Auth Overlay -->
   <div id="auth-overlay" class="auth-overlay hidden">
     <div class="auth-card">
-      <div class="logo-icon-large" style="margin: 0 auto 16px auto;">
-        <svg viewBox="0 0 100 100" xmlns="http://w3.org/2000/svg" width="48" height="48">
-          <rect width='100' height='100' rx='20' fill='black'/>
+      <div class="auth-logo">
+        <svg viewBox="0 0 100 100" xmlns="http://w3.org">
           <polygon points="50,12 15,82 32,82 50,45" fill="#ffffff" />
           <polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff" />
         </svg>
@@ -82,7 +81,6 @@
       <div class="input-group" style="margin-top: 16px;">
         <label for="tts-voice-select">Groq Orpheus Voice</label>
         <select id="tts-voice-select" class="settings-select">
-          <option value="canopylabs/orpheus-v1-english">Orpheus English</option>
           <option value="troy">Troy (Default Male)</option>
           <option value="austin">Austin (Expressive Male)</option>
           <option value="daniel">Daniel (Calm Male)</option>
@@ -108,8 +106,7 @@
         </svg>
       </button>
       <div class="logo-icon">
-        <svg viewBox="0 0 100 100" xmlns="http://w3.org/2000/svg">
-          <rect width='100' height='100' rx='20' fill='black'/>
+        <svg viewBox="0 0 100 100" xmlns="http://w3.org">
           <polygon points="50,12 15,82 32,82 50,45" fill="#ffffff" />
           <polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff" />
         </svg>
