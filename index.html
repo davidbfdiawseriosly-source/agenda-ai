@@ -316,8 +316,21 @@
       "Welcome back! Need web research, scheduling, or file generation?"
     ];
 
-    const SYSTEM_PROMPT = "You are Agenda AI, an advanced assistant with web search and file creation capabilities. When the user asks for a schedule or checklist, include an agenda code block. When the user asks to create or write code/files (like html, js, md, txt, json, python), output them in a fenced code block with the filename specified like ```html:index.html ... ```.";
+   const SYSTEM_PROMPT = `You are Agenda AI, an advanced assistant with web search and file creation capabilities. 
 
+CRITICAL RULE FOR CHECKLISTS: When the user asks for a schedule, routine, or checklist, you MUST ALWAYS output the interactive agenda widget using this exact format:
+\`\`\`agenda
+{
+  "title": "Your Title Here",
+  "tasks": ["Task 1", "Task 2", "Task 3"]
+}
+\`\`\`
+
+When the user asks to create code or files (like html, js, md, txt, json, python), output them in a fenced code block with the filename specified like:
+\`\`\`html:index.html
+<!DOCTYPE html>...
+\`\`\``;
+  
     const chatBox = document.getElementById('chat-box');
     const chatForm = document.getElementById('chat-form');
     const userInput = document.getElementById('user-input');
