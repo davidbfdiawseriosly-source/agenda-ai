@@ -128,7 +128,7 @@
     .download-file-meta { display: flex; flex-direction: column; overflow: hidden; }
     .download-file-name { font-weight: 600; font-size: 0.88rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .download-file-type { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; }
-    .download-btn { background: var(--accent); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .download-btn { background: var(--accent); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; white-space: nowrap; text-decoration: none; }
     .download-btn:hover { background: var(--accent-hover); }
 
     /* Modals */
@@ -219,7 +219,7 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
       </button>
       <div class="logo-icon">
-        <svg viewBox="0 0 100 100" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)"><polygon points="50,12 15,82 32,82 50,45" fill="#ffffff"/><polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff"/></svg>
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,12 15,82 32,82 50,45" fill="#ffffff"/><polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff"/></svg>
       </div>
       <span class="brand-name">Agenda AI</span>
       
@@ -287,13 +287,13 @@
     </main>
   </div>
 
-  <script src="[https://cdn.jsdelivr.net/npm/marked/marked.min.js](https://cdn.jsdelivr.net/npm/marked/marked.min.js)"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script type="module">
-    import { createClient } from '[https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm)';
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-    const SUPABASE_URL = '[https://iuzqudljgvpbvhpxlues.supabase.co](https://iuzqudljgvpbvhpxlues.supabase.co)';
+    const SUPABASE_URL = 'https://iuzqudljgvpbvhpxlues.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_5C_iNuVgubQbr-5DOkIvkQ_3a-Qjvqs';
-    const WORKER_URL = '[https://divine-feather-5b8b.davidbfdiawseriosly.workers.dev](https://divine-feather-5b8b.davidbfdiawseriosly.workers.dev)';
+    const WORKER_URL = 'https://divine-feather-5b8b.davidbfdiawseriosly.workers.dev';
 
     let supabase;
     try { supabase = createClient(SUPABASE_URL, SUPABASE_KEY); } catch { supabase = null; }
@@ -316,19 +316,7 @@
       "Welcome back! Need web research, scheduling, or file generation?"
     ];
 
-    const SYSTEM_PROMPT = `You are Agenda AI, an advanced assistant with web search and file creation capabilities.
-When the user asks for a schedule or checklist, include:
-\`\`\`agenda
-{
-  "title": "Checklist Title",
-  "tasks": ["Task 1", "Task 2"]
-}
-\`\`\`
-When the user asks to create or write code/files (like html, js, md, txt, json, python), output them in a fenced code block with the filename specified like this:
-\`\`\`html:index.html
-<!DOCTYPE html>...
-\`\`\`
-If the user asks for real-time web facts, news, or current information, simulate or synthesize accurate web research in your response.`;
+    const SYSTEM_PROMPT = "You are Agenda AI, an advanced assistant with web search and file creation capabilities. When the user asks for a schedule or checklist, include an agenda code block. When the user asks to create or write code/files (like html, js, md, txt, json, python), output them in a fenced code block with the filename specified like ```html:index.html ... ```.";
 
     const chatBox = document.getElementById('chat-box');
     const chatForm = document.getElementById('chat-form');
@@ -472,7 +460,6 @@ If the user asks for real-time web facts, news, or current information, simulate
     }
 
     function renderAssistantContent(rawText) {
-      // 1. Render Agenda Checklists
       const agendaRegex = /```agenda\s*([\s\S]*?)```/g;
       let html = rawText.replace(agendaRegex, (_match, jsonStr) => {
         try {
@@ -484,11 +471,9 @@ If the user asks for real-time web facts, news, or current information, simulate
         } catch { return ''; }
       });
 
-      // 2. Render Downloadable File Cards (` ```lang:filename ... ``` `)
       const fileCodeRegex = /```([a-z0-9_-]+):([^\n]+)\s*([\s\S]*?)```/g;
       html = html.replace(fileCodeRegex, (_match, lang, filename, codeContent) => {
         const trimmedCode = codeContent.trim();
-        const base64Data = btoa(unescape(encodeURIComponent(trimmedCode)));
         const dataUri = `data:text/plain;charset=utf-8,${encodeURIComponent(trimmedCode)}`;
         return `
           <div class="download-file-card">
@@ -607,7 +592,6 @@ If the user asks for real-time web facts, news, or current information, simulate
     async function requestAIResponse(chat) {
       const apiMessages = [{ role: 'system', content: SYSTEM_PROMPT }];
       
-      // Ensure all chat history messages are properly formatted strings for OpenAI/Groq specs
       chat.messages.forEach(m => {
         let textContent = m.content;
         const images = [];
