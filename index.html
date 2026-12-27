@@ -552,8 +552,8 @@
           <div style="display: flex; align-items: center; gap: 10px;">
             <span style="font-size: 1.2rem;">🎧</span>
             <div>
-              <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-main);">Crisp Clicks & Room Reverb</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted);">Tactile clicks and subtle room echo from soundfx.js.</div>
+              <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-main);">Crisp Clicks</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">Tactile clicks powered by soundfx.js.</div>
             </div>
           </div>
           <input type="checkbox" id="sfx-toggle" checked style="accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer;" />
@@ -1035,6 +1035,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
       }
 
       let html = rawText;
+      const placeholders = [];
 
       if (userSettings.extensions?.checklists !== false) {
         const agendaRegex = /```agenda\s*([\s\S]*?)```/g;
@@ -1044,16 +1045,15 @@ When the user asks to create code or files (like html, js, md, txt, json, python
             const tasksHtml = (parsed.tasks || []).map((task) => `
               <label class="agenda-task-row"><input type="checkbox" /><span>${task}</span></label>
             `).join('');
-            return `<div class="agenda-card"><div class="agenda-card-title">📋 ${parsed.title || 'Agenda'}</div>${tasksHtml}</div>`;
+            const cardHtml = `<div class="agenda-card"><div class="agenda-card-title">📋 ${parsed.title || 'Agenda'}</div>${tasksHtml}</div>`;
+            const token = `AGENDACARDTOKEN${placeholders.length}END`;
+            placeholders.push(cardHtml);
+            return `\n\n${token}\n\n`;
           } catch { return ''; }
         });
       }
 
       if (userSettings.extensions?.fileCards !== false) {
-      const cardPlaceholders = [];
-
-      if (userSettings.extensions?.fileCards !== false) {
-        // Matches ```lang:filename or ```lang (defaults to snippet.<lang>)
         const fileCodeRegex = /```([a-z0-9_-]+)(?::([^\n]+))?\s*([\s\S]*?)```/gi;
         html = html.replace(fileCodeRegex, (_match, lang, filename, codeContent) => {
           const cleanLang = lang.trim().toLowerCase();
@@ -1075,22 +1075,19 @@ When the user asks to create code or files (like html, js, md, txt, json, python
               <a href="${safeUri}" download="${safeName}" class="download-btn">Download</a>
             </div>
           `;
-
-          const token = `AGENDAFILECARD${cardPlaceholders.length}END`;
-          cardPlaceholders.push(cardHtml);
+          const token = `AGENDACARDTOKEN${placeholders.length}END`;
+          placeholders.push(cardHtml);
           return `\n\n${token}\n\n`;
         });
       }
 
       let rendered = marked.parse(html);
-
-      cardPlaceholders.forEach((cardHtml, idx) => {
-        rendered = rendered.replace(`<p>AGENDAFILECARD${idx}END</p>`, cardHtml);
-        rendered = rendered.replace(`AGENDAFILECARD${idx}END`, cardHtml);
+      placeholders.forEach((cardHtml, idx) => {
+        rendered = rendered.replace(`<p>AGENDACARDTOKEN${idx}END</p>`, cardHtml);
+        rendered = rendered.replace(`AGENDACARDTOKEN${idx}END`, cardHtml);
       });
 
       return rendered;
-
     }
 
     function renderMessages() {
