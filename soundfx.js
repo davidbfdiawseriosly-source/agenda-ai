@@ -1,52 +1,43 @@
 // =========================================================================
-// Agenda AI — Crisp Clicks & Clean Room Reverb Engine
+// Agenda AI — Dry, Crisp Clicks Engine (No Reverb)
 // =========================================================================
 
 export const SOUND_CONFIG = {
-  masterGain: 0.78,
-
-  reverb: {
-    duration: 0.55,      // Short, tight room tail (seconds)
-    decayPower: 3.6,     // Fast, clean roll-off so clicks stay crisp
-    lowpassHz: 5200,     // Keeps high-frequency snap clear without harshness
-    sendGain: 0.22       // Subtle room depth without muddying transients
-  },
+  masterGain: 1.0,
 
   click: {
-    startFreq: 1350,     // Crisp upper-mid transient start
-    endFreq: 210,        // Fast downward snap
-    duration: 0.028,     // Short, punchy click body
-    filterHz: 4800,
-    peakGain: 0.14
+    startFreq: 1650,     // Crisp upper-mid snap start
+    endFreq: 220,        // Fast downward snap
+    duration: 0.032,     // Short, punchy click
+    filterHz: 5500,
+    peakGain: 0.36
   },
 
   slide: {
-    // Mapped to a crisp dual-step click instead of a noise whoosh
-    inPitch: 1.08,
-    outPitch: 0.92,
-    secondClickDelay: 0.032
+    // Crisp two-step click pair for sidebar / modal open & close
+    inPitch: 1.12,
+    outPitch: 0.9,
+    secondClickDelay: 0.035
   },
 
   send: {
-    notes: [587.33, 880.0], // D5 -> A5 crisp high chime
+    notes: [659.25, 987.77], // E5 -> B5
     stepDelay: 0.035,
-    duration: 0.14,
-    peakGain: 0.06
+    duration: 0.16,
+    peakGain: 0.18
   },
 
   receive: {
-    notes: [659.25, 987.77], // E5 -> B5 clean confirmation
+    notes: [783.99, 1046.5], // G5 -> C6
     stepDelay: 0.04,
-    duration: 0.18,
-    peakGain: 0.045
+    duration: 0.2,
+    peakGain: 0.15
   }
 };
 
 export function createSoundFX(isEnabled = () => true) {
   let ctx = null;
   let masterGain = null;
-  let reverbNode = null;
-  let reverbSend = null;
 
   function ensureContext() {
     if (!isEnabled()) return null;
@@ -58,34 +49,6 @@ export function createSoundFX(isEnabled = () => true) {
       masterGain = ctx.createGain();
       masterGain.gain.value = SOUND_CONFIG.masterGain;
       masterGain.connect(ctx.destination);
-
-      const { duration, decayPower, lowpassHz, sendGain } = SOUND_CONFIG.reverb;
-      const irLength = Math.max(1, Math.floor(ctx.sampleRate * duration));
-      const irBuffer = ctx.createBuffer(2, irLength, ctx.sampleRate);
-
-      for (let ch = 0; ch < 2; ch++) {
-        const data = irBuffer.getChannelData(ch);
-        for (let i = 0; i < irLength; i++) {
-          const t = i / irLength;
-          const env = Math.pow(1 - t, decayPower);
-          const white = Math.random() * 2 - 1;
-          data[i] = white * env * 0.7;
-        }
-      }
-
-      reverbNode = ctx.createConvolver();
-      reverbNode.buffer = irBuffer;
-
-      const reverbFilter = ctx.createBiquadFilter();
-      reverbFilter.type = 'lowpass';
-      reverbFilter.frequency.value = lowpassHz;
-
-      reverbSend = ctx.createGain();
-      reverbSend.gain.value = sendGain;
-
-      reverbSend.connect(reverbNode);
-      reverbNode.connect(reverbFilter);
-      reverbFilter.connect(masterGain);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -96,28 +59,30 @@ export function createSoundFX(isEnabled = () => true) {
 
     const osc = c.createOscillator();
     const gain = c.createGain();
-    const filter = c.createBiquadFilter();
+    const high = c.createBiquadFilter();
+    const low = c.createBiquadFilter();
 
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(cfg.startFreq * pitch, startTime);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, cfg.endFreq * pitch), startTime + cfg.duration);
+    osc.frequency.exponentialRampToValueAtTime(
+      Math.max(40, cfg.endFreq * pitch),
+      startTime + cfg.duration
+    );
 
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(240, startTime);
+    high.type = 'highpass';
+    high.frequency.setValueAtTime(220, startTime);
 
-    const low = c.createBiquadFilter();
     low.type = 'lowpass';
     low.frequency.setValueAtTime(cfg.filterHz, startTime);
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(cfg.peakGain * gainScale, startTime + 0.0015);
+    gain.gain.linearRampToValueAtTime(cfg.peakGain * gainScale, startTime + 0.0012);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + cfg.duration);
 
-    osc.connect(filter);
-    filter.connect(low);
+    osc.connect(high);
+    high.connect(low);
     low.connect(gain);
     gain.connect(masterGain);
-    gain.connect(reverbSend);
 
     osc.start(startTime);
     osc.stop(startTime + cfg.duration + 0.008);
@@ -136,8 +101,8 @@ export function createSoundFX(isEnabled = () => true) {
     const cfg = SOUND_CONFIG.slide;
     const basePitch = direction === 'in' ? cfg.inPitch : cfg.outPitch;
 
-    triggerTransient(c, now, basePitch * 0.94, 0.85);
-    triggerTransient(c, now + cfg.secondClickDelay, basePitch * 1.08, 0.95);
+    triggerTransient(c, now, basePitch * 0.94, 0.9);
+    triggerTransient(c, now + cfg.secondClickDelay, basePitch * 1.1, 1.0);
   }
 
   function send() {
@@ -159,7 +124,6 @@ export function createSoundFX(isEnabled = () => true) {
 
       osc.connect(gain);
       gain.connect(masterGain);
-      gain.connect(reverbSend);
 
       osc.start(start);
       osc.stop(start + cfg.duration + 0.015);
@@ -185,7 +149,6 @@ export function createSoundFX(isEnabled = () => true) {
 
       osc.connect(gain);
       gain.connect(masterGain);
-      gain.connect(reverbSend);
 
       osc.start(start);
       osc.stop(start + cfg.duration + 0.015);
