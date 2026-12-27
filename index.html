@@ -1050,26 +1050,47 @@ When the user asks to create code or files (like html, js, md, txt, json, python
       }
 
       if (userSettings.extensions?.fileCards !== false) {
-        const fileCodeRegex = /```([a-z0-9_-]+):([^\n]+)\s*([\s\S]*?)```/g;
+      const cardPlaceholders = [];
+
+      if (userSettings.extensions?.fileCards !== false) {
+        // Matches ```lang:filename or ```lang (defaults to snippet.<lang>)
+        const fileCodeRegex = /```([a-z0-9_-]+)(?::([^\n]+))?\s*([\s\S]*?)```/gi;
         html = html.replace(fileCodeRegex, (_match, lang, filename, codeContent) => {
+          const cleanLang = lang.trim().toLowerCase();
+          const cleanName = (filename || `snippet.${cleanLang}`).trim();
           const trimmedCode = codeContent.trim();
           const dataUri = `data:text/plain;charset=utf-8,${encodeURIComponent(trimmedCode)}`;
-          return `
+          const safeName = cleanName.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const safeUri = dataUri.replace(/"/g, '&quot;');
+
+          const cardHtml = `
             <div class="download-file-card">
               <div class="download-file-info">
                 <div class="download-file-icon">📄</div>
                 <div class="download-file-meta">
-                  <span class="download-file-name">${filename.trim()}</span>
-                  <span class="download-file-type">${lang.toUpperCase()} File</span>
+                  <span class="download-file-name">${safeName}</span>
+                  <span class="download-file-type">${cleanLang.toUpperCase()} File</span>
                 </div>
               </div>
-              <a href="${dataUri}" download="${filename.trim()}" class="download-btn">Download</a>
+              <a href="${safeUri}" download="${safeName}" class="download-btn">Download</a>
             </div>
           `;
+
+          const token = `AGENDAFILECARD${cardPlaceholders.length}END`;
+          cardPlaceholders.push(cardHtml);
+          return `\n\n${token}\n\n`;
         });
       }
 
-      return marked.parse(html);
+      let rendered = marked.parse(html);
+
+      cardPlaceholders.forEach((cardHtml, idx) => {
+        rendered = rendered.replace(`<p>AGENDAFILECARD${idx}END</p>`, cardHtml);
+        rendered = rendered.replace(`AGENDAFILECARD${idx}END`, cardHtml);
+      });
+
+      return rendered;
+
     }
 
     function renderMessages() {
