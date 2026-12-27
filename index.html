@@ -55,12 +55,10 @@
 
     .hidden { display: none !important; }
 
-    /* Tactile Button Micro-interactions */
     button:active {
       transform: scale(0.96);
     }
 
-    /* Keyframes */
     @keyframes messageIn {
       from { opacity: 0; transform: translateY(10px) scale(0.985); }
       to { opacity: 1; transform: translateY(0) scale(1); }
@@ -165,7 +163,7 @@
       box-shadow: 0 4px 12px rgba(33, 133, 255, 0.3);
     }
 
-    /* Workspace & Smooth Sidebar Slide */
+    /* Workspace & Sidebar */
     .workspace { display: flex; flex: 1; height: calc(100vh - 50px); overflow: hidden; }
     .sidebar {
       width: 260px;
@@ -255,7 +253,6 @@
     .message.user { align-self: flex-end; background-color: var(--card-bg); border: 1px solid var(--border-color); padding: 12px 16px; border-radius: 14px 14px 2px 14px; }
     .message.assistant { align-self: flex-start; background: transparent; padding: 4px 0; color: var(--text-main); width: 100%; }
 
-    /* Smooth Thinking Dots */
     .thinking-indicator { display: inline-flex; align-items: center; gap: 5px; padding: 6px 2px; color: var(--text-muted); font-size: 0.88rem; }
     .thinking-dot { width: 6px; height: 6px; border-radius: 50%; background-color: var(--accent); animation: pulseDot 1.2s infinite var(--ease-smooth); }
     .thinking-dot:nth-child(2) { animation-delay: 0.16s; }
@@ -485,7 +482,6 @@
     .modal-btn.secondary { background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color); }
     .modal-btn.secondary:hover { border-color: var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
 
-    /* Auth Modal Tabs & Divider */
     .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .auth-tabs .modal-btn { margin-top: 0; }
     .auth-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px 0; color: var(--text-muted); font-size: 0.78rem; }
@@ -541,7 +537,7 @@
     <div class="modal-card">
       <div class="modal-title">Settings <button id="close-settings-btn" class="icon-btn">✕</button></div>
       <div class="modal-subtitle">Customize your Agenda AI experience</div>
-      
+
       <div class="setting-group">
         <label class="setting-label">Theme Appearance</label>
         <select id="theme-select" class="setting-select">
@@ -556,8 +552,8 @@
           <div style="display: flex; align-items: center; gap: 10px;">
             <span style="font-size: 1.2rem;">🎧</span>
             <div>
-              <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-main);">Smooth Sound & Reverb</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted);">Warm tactile clicks, airy slides & soft chimes.</div>
+              <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-main);">Crisp Clicks & Room Reverb</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">Tactile clicks and subtle room echo from soundfx.js.</div>
             </div>
           </div>
           <input type="checkbox" id="sfx-toggle" checked style="accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer;" />
@@ -666,7 +662,7 @@
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,12 15,82 32,82 50,45" fill="#ffffff"/><polygon points="50,12 85,82 38,82 46,66 64,66 50,36" fill="#2185ff"/></svg>
       </div>
       <span class="brand-name">Agenda AI</span>
-      
+
       <select id="model-select" class="model-select" title="Switch AI Model">
         <option value="openai/gpt-oss-120b">GPT-OSS 120B (Flagship Reasoning)</option>
         <option value="openai/gpt-oss-20b">GPT-OSS 20B (Ultra Fast)</option>
@@ -734,6 +730,7 @@
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+    import { createSoundFX } from './soundfx.js';
 
     const SUPABASE_URL = 'https://iuzqudljgvpbvhpxlues.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_5C_iNuVgubQbr-5DOkIvkQ_3a-Qjvqs';
@@ -762,188 +759,7 @@
       customExtensions: []
     }));
 
-    // =========================================================================
-    // Studio Web Audio Engine (Warm Convolution Reverb + Soft Tactile Sounds)
-    // =========================================================================
-    const SoundFX = (() => {
-      let ctx = null;
-      let masterGain = null;
-      let reverbNode = null;
-      let reverbSend = null;
-      let noiseBuffer = null;
-
-      function ensureContext() {
-        if (!userSettings.sfxEnabled) return null;
-        if (!ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return null;
-          ctx = new AudioCtx();
-
-          // Gentle master bus
-          masterGain = ctx.createGain();
-          masterGain.gain.value = 0.75;
-          masterGain.connect(ctx.destination);
-
-          // Lush, silky convolution reverb impulse response (~1.35s warm tail)
-          const irDuration = 1.35;
-          const irLength = Math.floor(ctx.sampleRate * irDuration);
-          const irBuffer = ctx.createBuffer(2, irLength, ctx.sampleRate);
-          for (let ch = 0; ch < 2; ch++) {
-            const data = irBuffer.getChannelData(ch);
-            for (let i = 0; i < irLength; i++) {
-              const t = i / irLength;
-              // Smooth exponential decay with soft low-frequency warmth
-              const env = Math.pow(1 - t, 2.8);
-              const white = Math.random() * 2 - 1;
-              data[i] = (data[i - 1] ? data[i - 1] * 0.35 + white * 0.65 : white) * env;
-            }
-          }
-
-          reverbNode = ctx.createConvolver();
-          reverbNode.buffer = irBuffer;
-
-          // Filter the reverb tail so it stays airy and never harsh
-          const reverbFilter = ctx.createBiquadFilter();
-          reverbFilter.type = 'lowpass';
-          reverbFilter.frequency.value = 3400;
-
-          reverbSend = ctx.createGain();
-          reverbSend.gain.value = 0.42;
-
-          reverbSend.connect(reverbNode);
-          reverbNode.connect(reverbFilter);
-          reverbFilter.connect(masterGain);
-
-          // Reusable soft noise buffer for slides
-          const noiseLen = Math.floor(ctx.sampleRate * 0.6);
-          noiseBuffer = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
-          const nd = noiseBuffer.getChannelData(0);
-          let last = 0;
-          for (let i = 0; i < noiseLen; i++) {
-            const white = Math.random() * 2 - 1;
-            // Warm pink-ish smoothing
-            nd[i] = (last + 0.04 * white) / 1.04;
-            last = nd[i];
-            nd[i] *= 2.8;
-          }
-        }
-        if (ctx.state === 'suspended') ctx.resume();
-        return ctx;
-      }
-
-      // Soft wooden/glassy tactile click with subtle reverb
-      function click(pitch = 1.0) {
-        const c = ensureContext();
-        if (!c) return;
-        const now = c.currentTime;
-
-        const osc = c.createOscillator();
-        const gain = c.createGain();
-        const filter = c.createBiquadFilter();
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(520 * pitch, now);
-        osc.frequency.exponentialRampToValueAtTime(165 * pitch, now + 0.055);
-
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(2200, now);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.11, now + 0.005);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(masterGain);
-        gain.connect(reverbSend);
-
-        osc.start(now);
-        osc.stop(now + 0.08);
-      }
-
-      // Silky airy slide for sidebar / modals
-      function slide(direction = 'in') {
-        const c = ensureContext();
-        if (!c || !noiseBuffer) return;
-        const now = c.currentTime;
-
-        const src = c.createBufferSource();
-        src.buffer = noiseBuffer;
-
-        const filter = c.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.Q.value = 1.8;
-
-        const gain = c.createGain();
-        if (direction === 'in') {
-          filter.frequency.setValueAtTime(280, now);
-          filter.frequency.exponentialRampToValueAtTime(1400, now + 0.22);
-        } else {
-          filter.frequency.setValueAtTime(1350, now);
-          filter.frequency.exponentialRampToValueAtTime(260, now + 0.22);
-        }
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.14, now + 0.06);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
-
-        src.connect(filter);
-        filter.connect(gain);
-        gain.connect(masterGain);
-        gain.connect(reverbSend);
-
-        src.start(now);
-        src.stop(now + 0.28);
-      }
-
-      // Warm glassy send chime
-      function send() {
-        const c = ensureContext();
-        if (!c) return;
-        const now = c.currentTime;
-        const freqs = [392.0, 523.25]; // G4 -> C5 soft fifth/fourth
-        freqs.forEach((f, idx) => {
-          const osc = c.createOscillator();
-          const gain = c.createGain();
-          osc.type = 'triangle';
-          const start = now + idx * 0.045;
-          osc.frequency.setValueAtTime(f, start);
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.linearRampToValueAtTime(0.055, start + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
-          osc.connect(gain);
-          gain.connect(masterGain);
-          gain.connect(reverbSend);
-          osc.start(start);
-          osc.stop(start + 0.3);
-        });
-      }
-
-      // Soft airy reply bloom
-      function receive() {
-        const c = ensureContext();
-        if (!c) return;
-        const now = c.currentTime;
-        const freqs = [523.25, 659.25, 783.99]; // C5 major airy bloom
-        freqs.forEach((f, idx) => {
-          const osc = c.createOscillator();
-          const gain = c.createGain();
-          osc.type = 'sine';
-          const start = now + idx * 0.055;
-          osc.frequency.setValueAtTime(f, start);
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.linearRampToValueAtTime(0.032, start + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
-          osc.connect(gain);
-          gain.connect(masterGain);
-          gain.connect(reverbSend);
-          osc.start(start);
-          osc.stop(start + 0.48);
-        });
-      }
-
-      return { click, slide, send, receive };
-    })();
+    const SoundFX = createSoundFX(() => userSettings.sfxEnabled !== false);
 
     const GREETINGS = [
       "Hey! What's on your agenda today?",
@@ -1020,7 +836,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
       sfxToggle.checked = userSettings.sfxEnabled !== false;
       ttsModelSelect.value = userSettings.ttsModel || "canopylabs/orpheus-v1-english";
       ttsVoiceSelect.value = userSettings.ttsVoice || "troy";
-      
+
       if (userSettings.extensions) {
         extWebSearch.checked = userSettings.extensions.webSearch ?? true;
         extFileCards.checked = userSettings.extensions.fileCards ?? true;
@@ -1274,7 +1090,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         }
 
         const bodyHtml = msg.role === 'assistant' ? renderAssistantContent(msg.content) : `<p>${msg.content.replace(/</g, '&lt;')}</p>`;
-        
+
         let actionsHtml = '';
         if (msg.role === 'assistant' && msg.content !== '__THINKING__') {
           actionsHtml = `
@@ -1314,7 +1130,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
                 const res = await fetch(`${WORKER_URL}/tts`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ 
+                  body: JSON.stringify({
                     text: msg.content,
                     model: userSettings.ttsModel || "canopylabs/orpheus-v1-english",
                     voice: userSettings.ttsVoice || "troy"
@@ -1364,13 +1180,13 @@ When the user asks to create code or files (like html, js, md, txt, json, python
 
     async function requestAIResponse(chat) {
       const apiMessages = [{ role: 'system', content: SYSTEM_PROMPT }];
-      
+
       const totalMessages = chat.messages.length;
       chat.messages.forEach((m, idx) => {
         let textContent = m.content;
         const images = [];
         const isLatest = idx === totalMessages - 1;
-        
+
         if (m.attachments) {
           m.attachments.forEach(att => {
             if (att.type === 'text') textContent += `\n\n--- File: ${att.name} ---\n${att.content}`;
@@ -1392,8 +1208,8 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         const res = await fetch(`${WORKER_URL}/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            model: modelSelect.value, 
+          body: JSON.stringify({
+            model: modelSelect.value,
             messages: apiMessages,
             temperature: Number(userSettings.temperature),
             webSearchEnabled: userSettings.extensions?.webSearch ?? true
@@ -1437,7 +1253,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         SoundFX.click(1.0);
         fileInput.click();
       });
-      
+
       modelSelect.addEventListener('change', () => SoundFX.click(1.05));
       sfxToggle.addEventListener('change', () => {
         userSettings.sfxEnabled = sfxToggle.checked;
@@ -1519,7 +1335,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
           const res = await fetch('https://api.github.com/repos/davidbfdiawseriosly-source/agenda-ai/contents/extensions');
           if (!res.ok) throw new Error('Failed to fetch from GitHub repository.');
           const files = await res.json();
-          
+
           let addedCount = 0;
           if (!userSettings.customExtensions) userSettings.customExtensions = [];
 
@@ -1527,7 +1343,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
             if (file.name.endsWith('.json') && file.download_url) {
               const fileRes = await fetch(file.download_url);
               const extData = await fileRes.json();
-              
+
               if (!userSettings.customExtensions.some(ex => ex.name === extData.name)) {
                 userSettings.customExtensions.push({
                   name: extData.name || file.name,
@@ -1584,7 +1400,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
           fileCards: extFileCards.checked,
           checklists: extChecklists.checked
         };
-        
+
         customExtensionsList.querySelectorAll('input[type="checkbox"]').forEach(cb => {
           const idx = Number(cb.dataset.customIdx);
           if (userSettings.customExtensions[idx]) {
@@ -1619,7 +1435,6 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         }
       };
 
-      // Auth Events
       openAuthBtn.onclick = () => {
         SoundFX.slide('in');
         authError.textContent = '';
