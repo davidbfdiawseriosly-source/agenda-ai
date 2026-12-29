@@ -91,6 +91,34 @@
       50% { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(255, 77, 77, 0); }
     }
 
+    /* GAMING Easter Egg */
+    html.gaming-rainbow {
+      animation: gamingHueSpin 3s linear infinite;
+    }
+
+    @keyframes gamingHueSpin {
+      from { filter: hue-rotate(0deg); }
+      to { filter: hue-rotate(360deg); }
+    }
+
+    #gaming-stage {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 999;
+    }
+
+    .gaming-bouncer {
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      will-change: transform;
+    }
+
     /* Titlebar */
     .titlebar {
       height: 50px;
@@ -872,6 +900,9 @@
     const SUPABASE_KEY = 'sb_publishable_5C_iNuVgubQbr-5DOkIvkQ_3a-Qjvqs';
     const WORKER_URL = 'https://divine-feather-5b8b.davidbfdiawseriosly.workers.dev';
 
+    const GAMING_IMG_URL = 'https://files.catbox.moe/1ttugy.jpg';
+    const GAMING_AUDIO_URL = 'https://files.catbox.moe/4dzkno.mp3';
+
     let supabase;
     try { supabase = createClient(SUPABASE_URL, SUPABASE_KEY); } catch { supabase = null; }
 
@@ -880,6 +911,11 @@
     let currentChatId = null;
     let pendingAttachments = [];
     let authMode = 'signin';
+
+    let gamingStage = null;
+    let gamingBouncers = [];
+    let gamingLoopId = null;
+    let gamingAudio = null;
 
     let userSettings = JSON.parse(localStorage.getItem('agenda_ai_settings') || JSON.stringify({
       theme: "dark",
@@ -896,6 +932,71 @@
     }));
 
     const SoundFX = createSoundFX(() => userSettings.sfxEnabled !== false);
+
+    function playGamingAudioOnce() {
+      if (!gamingAudio) {
+        gamingAudio = new Audio(GAMING_AUDIO_URL);
+        gamingAudio.loop = true;
+      }
+      if (gamingAudio.paused) {
+        gamingAudio.play().catch(() => {});
+      }
+    }
+
+    function triggerGamingMode(spawnCount = 3) {
+      if (!gamingStage) {
+        gamingStage = document.createElement('div');
+        gamingStage.id = 'gaming-stage';
+        document.body.appendChild(gamingStage);
+      }
+
+      document.documentElement.classList.add('gaming-rainbow');
+      playGamingAudioOnce();
+
+      const size = 110;
+      const maxX = Math.max(0, window.innerWidth - size);
+      const maxY = Math.max(0, window.innerHeight - size);
+
+      for (let i = 0; i < spawnCount; i++) {
+        const el = document.createElement('img');
+        el.src = GAMING_IMG_URL;
+        el.alt = '';
+        el.className = 'gaming-bouncer';
+        gamingStage.appendChild(el);
+
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3.5 + Math.random() * 3.5;
+        gamingBouncers.push({
+          el,
+          x: Math.random() * maxX,
+          y: Math.random() * maxY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed
+        });
+      }
+
+      if (!gamingLoopId) {
+        const tick = () => {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          for (const b of gamingBouncers) {
+            b.x += b.vx;
+            b.y += b.vy;
+            if (b.x <= 0 || b.x + size >= w) {
+              b.vx *= -1;
+              b.x = Math.max(0, Math.min(b.x, w - size));
+            }
+            if (b.y <= 0 || b.y + size >= h) {
+              b.vy *= -1;
+              b.y = Math.max(0, Math.min(b.y, h - size));
+            }
+            b.el.style.transform = `translate3d(${b.x}px, ${b.y}px, 0)`;
+          }
+          gamingLoopId = requestAnimationFrame(tick);
+        };
+        gamingLoopId = requestAnimationFrame(tick);
+      }
+    }
 
     const GREETINGS = [
       "Hey! What's on your agenda today?",
@@ -1311,8 +1412,13 @@ When the user asks to create code or files (like html, js, md, txt, json, python
     async function handleSend(e) {
       if (e) e.preventDefault();
       let text = userInput.value.trim();
-      console.log('handleSend text:', JSON.stringify(text));
       if (!text && pendingAttachments.length === 0) return;
+
+      if (text.toLowerCase() === 'gaming' && pendingAttachments.length === 0) {
+        userInput.value = '';
+        triggerGamingMode(3);
+        return;
+      }
 
       SoundFX.send();
       text = await executeCustomExtensions(text);
