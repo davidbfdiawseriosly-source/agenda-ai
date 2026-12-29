@@ -903,43 +903,23 @@
     const GAMING_IMG_URL = 'https://files.catbox.moe/1ttugy.jpg';
     const GAMING_AUDIO_URL = 'https://files.catbox.moe/4dzkno.mp3';
 
-    let supabase;
-    try { supabase = createClient(SUPABASE_URL, SUPABASE_KEY); } catch { supabase = null; }
-
-    let currentUser = null;
-    let chats = [];
-    let currentChatId = null;
-    let pendingAttachments = [];
-    let authMode = 'signin';
-
     let gamingStage = null;
     let gamingBouncers = [];
     let gamingLoopId = null;
     let gamingAudio = null;
 
-    let userSettings = JSON.parse(localStorage.getItem('agenda_ai_settings') || JSON.stringify({
-      theme: "dark",
-      temperature: 0.7,
-      ttsModel: "canopylabs/orpheus-v1-english",
-      ttsVoice: "troy",
-      sfxEnabled: true,
-      extensions: {
-        webSearch: true,
-        fileCards: true,
-        checklists: true
-      },
-      customExtensions: []
-    }));
-
-    const SoundFX = createSoundFX(() => userSettings.sfxEnabled !== false);
-
     function playGamingAudioOnce() {
       if (!gamingAudio) {
         gamingAudio = new Audio(GAMING_AUDIO_URL);
         gamingAudio.loop = true;
+        gamingAudio.addEventListener('error', () => {
+          console.warn('Gaming audio failed to load:', GAMING_AUDIO_URL);
+        });
       }
       if (gamingAudio.paused) {
-        gamingAudio.play().catch(() => {});
+        gamingAudio.play().catch((err) => {
+          console.warn('Gaming audio playback blocked/failed:', err);
+        });
       }
     }
 
@@ -962,6 +942,10 @@
         el.src = GAMING_IMG_URL;
         el.alt = '';
         el.className = 'gaming-bouncer';
+        el.onerror = () => {
+          console.warn('Gaming image failed to load:', GAMING_IMG_URL);
+          el.src = 'favicon.png';
+        };
         gamingStage.appendChild(el);
 
         const angle = Math.random() * Math.PI * 2;
