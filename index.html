@@ -900,13 +900,38 @@
     const SUPABASE_KEY = 'sb_publishable_5C_iNuVgubQbr-5DOkIvkQ_3a-Qjvqs';
     const WORKER_URL = 'https://divine-feather-5b8b.davidbfdiawseriosly.workers.dev';
 
-      const GAMING_IMG_URL = './gaming.jpg';
+    const GAMING_IMG_URL = './gaming.jpg';
     const GAMING_AUDIO_URL = './gaming.mp3';
+
+    let supabase;
+    try { supabase = createClient(SUPABASE_URL, SUPABASE_KEY); } catch { supabase = null; }
+
+    let currentUser = null;
+    let chats = [];
+    let currentChatId = null;
+    let pendingAttachments = [];
+    let authMode = 'signin';
 
     let gamingStage = null;
     let gamingBouncers = [];
     let gamingLoopId = null;
     let gamingAudio = null;
+
+    let userSettings = JSON.parse(localStorage.getItem('agenda_ai_settings') || JSON.stringify({
+      theme: "dark",
+      temperature: 0.7,
+      ttsModel: "canopylabs/orpheus-v1-english",
+      ttsVoice: "troy",
+      sfxEnabled: true,
+      extensions: {
+        webSearch: true,
+        fileCards: true,
+        checklists: true
+      },
+      customExtensions: []
+    }));
+
+    const SoundFX = createSoundFX(() => userSettings.sfxEnabled !== false);
 
     function playGamingAudioOnce() {
       if (!gamingAudio) {
