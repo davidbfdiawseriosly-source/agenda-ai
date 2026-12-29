@@ -1311,6 +1311,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
     async function handleSend(e) {
       if (e) e.preventDefault();
       let text = userInput.value.trim();
+      console.log('handleSend text:', JSON.stringify(text));
       if (!text && pendingAttachments.length === 0) return;
 
       SoundFX.send();
