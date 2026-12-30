@@ -1080,7 +1080,9 @@ CRITICAL RULE FOR CHECKLISTS: When the user asks for a schedule, routine, or che
 When the user asks to create code or files (like html, js, md, txt, json, python), output them in a fenced code block with the filename specified like:
 \`\`\`html:index.html
 <!DOCTYPE html>...
-\`\`\``;
+\`\`\`
+
+If you want to play the Agenda AI promo video for the user (for example, when they ask to see the ad or when it fits a comedic moment), include the exact tag [PLAY_AD] anywhere in your response. Only use [PLAY_AD] when appropriate—do not include it in normal replies.`;
 
     const chatBox = document.getElementById('chat-box');
     const chatForm = document.getElementById('chat-form');
@@ -1133,6 +1135,19 @@ When the user asks to create code or files (like html, js, md, txt, json, python
     const openAdBtn = document.getElementById('open-ad-btn');
     const closeAdBtn = document.getElementById('close-ad-btn');
     const adVideo = document.getElementById('ad-video');
+
+    function openAdModal() {
+      SoundFX.slide('in');
+      adOverlay.classList.remove('hidden');
+      adVideo.play().catch(() => {});
+    }
+
+    function closeAdModal() {
+      SoundFX.slide('out');
+      adVideo.pause();
+      adVideo.currentTime = 0;
+      adOverlay.classList.add('hidden');
+    }
 
     async function init() {
       applyTheme(userSettings.theme);
@@ -1339,7 +1354,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         return `<div class="thinking-indicator"><span class="thinking-dot"></span><span class="thinking-dot"></span><span class="thinking-dot"></span><span>Thinking...</span></div>`;
       }
 
-      let html = rawText;
+      let html = rawText.replace(/\[PLAY_AD\]/gi, '').trim();
       const placeholders = [];
 
       if (userSettings.extensions?.checklists !== false) {
@@ -1549,6 +1564,9 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         chat.messages[chat.messages.length - 1].content = replyText;
         renderMessages();
         SoundFX.receive();
+        if (/\[PLAY_AD\]/i.test(replyText)) {
+          openAdModal();
+        }
         await saveChat(chat);
       } catch (err) {
         chat.messages[chat.messages.length - 1].content = 'Network error reaching AI: ' + err.message;
@@ -1719,19 +1737,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         renderMessages();
       };
 
-      function closeAdModal() {
-        SoundFX.slide('out');
-        adVideo.pause();
-        adVideo.currentTime = 0;
-        adOverlay.classList.add('hidden');
-      }
-
-      openAdBtn.onclick = () => {
-        SoundFX.slide('in');
-        adOverlay.classList.remove('hidden');
-        adVideo.play().catch(() => {});
-      };
-
+      openAdBtn.onclick = openAdModal;
       closeAdBtn.onclick = closeAdModal;
       adOverlay.addEventListener('click', (e) => {
         if (e.target === adOverlay) closeAdModal();
