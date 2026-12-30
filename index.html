@@ -817,6 +817,17 @@
     </div>
   </div>
 
+  <!-- Ad Video Modal -->
+  <div id="ad-overlay" class="modal-overlay hidden">
+    <div class="modal-card" style="width: 720px; max-width: 92vw; padding: 20px;">
+      <div class="modal-title" style="margin-bottom: 12px;">
+        <span>Agenda AI Ad</span>
+        <button type="button" id="close-ad-btn" class="icon-btn" title="Close">✕</button>
+      </div>
+      <video id="ad-video" src="./ad.mp4" controls playsinline style="width: 100%; border-radius: 10px; background: #000; display: block;"></video>
+    </div>
+  </div>
+
   <header class="titlebar">
     <div class="brand">
       <button id="toggle-sidebar-btn" class="icon-btn" title="Toggle Sidebar">
@@ -837,6 +848,7 @@
 
     <div class="header-right">
       <div class="status-pill"><span class="status-dot"></span><span class="status-text">Online</span></div>
+      <button type="button" id="open-ad-btn" class="header-auth-btn" style="background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color);">Watch Ad</button>
       <button id="open-auth-btn" class="header-auth-btn">Sign In</button>
     </div>
   </header>
@@ -1007,6 +1019,48 @@
       }
     }
 
+    async function attachFileItem(file) {
+      const reader = new FileReader();
+      if (file.name.endsWith('.ag.ext') || file.name.endsWith('.json')) {
+        reader.onload = (ev) => {
+          try {
+            const extData = JSON.parse(ev.target.result);
+            if (!userSettings.customExtensions) userSettings.customExtensions = [];
+            userSettings.customExtensions.push({
+              name: extData.name || file.name,
+              description: extData.description || 'Imported .ag.ext workflow.',
+              enabled: true,
+              script: extData.script || ''
+            });
+            renderCustomExtensions();
+            SoundFX.receive();
+            alert('Custom .ag.ext extension loaded successfully!');
+          } catch {
+            alert('Invalid .ag.ext file format.');
+          }
+        };
+        reader.readAsText(file);
+      } else if (file.type.startsWith('image/')) {
+        const pastedName = file.name && file.name !== 'image.png'
+          ? file.name
+          : `pasted-image-${Date.now()}.png`;
+        reader.onload = (ev) => {
+          pendingAttachments.push({ type: 'image', name: pastedName, dataUrl: ev.target.result });
+          renderAttachments();
+          SoundFX.click(1.1);
+        };
+        reader.readAsDataURL(file);
+        modelSelect.value = 'qwen/qwen3.8-27b';
+      } else {
+        reader.onload = (ev) => {
+          pendingAttachments.push({ type: 'text', name: file.name || 'pasted-file.txt', content: ev.target.result.slice(0, 15000) });
+          renderAttachments();
+          SoundFX.click(1.1);
+        };
+        reader.readAsText(file);
+      }
+    }
+
     const GREETINGS = [
       "Hey! What's on your agenda today?",
       "Ready to get things done? Ask me anything or request a downloadable file.",
@@ -1074,6 +1128,11 @@ When the user asks to create code or files (like html, js, md, txt, json, python
     const customExtensionsList = document.getElementById('custom-extensions-list');
     const exportBtn = document.getElementById('export-btn');
     const clearAllBtn = document.getElementById('clear-all-btn');
+
+    const adOverlay = document.getElementById('ad-overlay');
+    const openAdBtn = document.getElementById('open-ad-btn');
+    const closeAdBtn = document.getElementById('close-ad-btn');
+    const adVideo = document.getElementById('ad-video');
 
     async function init() {
       applyTheme(userSettings.theme);
@@ -1524,6 +1583,17 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         fileInput.click();
       });
 
+      userInput.addEventListener('paste', async (e) => {
+        const files = Array.from(e.clipboardData?.files || []);
+        if (files.length === 0) return;
+        if (!userInput.value.trim()) {
+          e.preventDefault();
+        }
+        for (const file of files) {
+          await attachFileItem(file);
+        }
+      });
+
       modelSelect.addEventListener('change', () => SoundFX.click(1.05));
       sfxToggle.addEventListener('change', () => {
         userSettings.sfxEnabled = sfxToggle.checked;
@@ -1532,42 +1602,7 @@ When the user asks to create code or files (like html, js, md, txt, json, python
 
       fileInput.addEventListener('change', async (e) => {
         for (const file of e.target.files) {
-          const reader = new FileReader();
-          if (file.name.endsWith('.ag.ext') || file.name.endsWith('.json')) {
-            reader.onload = (ev) => {
-              try {
-                const extData = JSON.parse(ev.target.result);
-                if (!userSettings.customExtensions) userSettings.customExtensions = [];
-                userSettings.customExtensions.push({
-                  name: extData.name || file.name,
-                  description: extData.description || 'Imported .ag.ext workflow.',
-                  enabled: true,
-                  script: extData.script || ''
-                });
-                renderCustomExtensions();
-                SoundFX.receive();
-                alert('Custom .ag.ext extension loaded successfully!');
-              } catch {
-                alert('Invalid .ag.ext file format.');
-              }
-            };
-            reader.readAsText(file);
-          } else if (file.type.startsWith('image/')) {
-            reader.onload = (ev) => {
-              pendingAttachments.push({ type: 'image', name: file.name, dataUrl: ev.target.result });
-              renderAttachments();
-              SoundFX.click(1.1);
-            };
-            reader.readAsDataURL(file);
-            modelSelect.value = 'qwen/qwen3.8-27b';
-          } else {
-            reader.onload = (ev) => {
-              pendingAttachments.push({ type: 'text', name: file.name, content: ev.target.result.slice(0, 15000) });
-              renderAttachments();
-              SoundFX.click(1.1);
-            };
-            reader.readAsText(file);
-          }
+          await attachFileItem(file);
         }
         fileInput.value = '';
       });
@@ -1683,6 +1718,24 @@ When the user asks to create code or files (like html, js, md, txt, json, python
         settingsOverlay.classList.add('hidden');
         renderMessages();
       };
+
+      function closeAdModal() {
+        SoundFX.slide('out');
+        adVideo.pause();
+        adVideo.currentTime = 0;
+        adOverlay.classList.add('hidden');
+      }
+
+      openAdBtn.onclick = () => {
+        SoundFX.slide('in');
+        adOverlay.classList.remove('hidden');
+        adVideo.play().catch(() => {});
+      };
+
+      closeAdBtn.onclick = closeAdModal;
+      adOverlay.addEventListener('click', (e) => {
+        if (e.target === adOverlay) closeAdModal();
+      });
 
       exportBtn.onclick = () => {
         SoundFX.click(1.0);
